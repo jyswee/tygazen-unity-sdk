@@ -1,6 +1,6 @@
 {
   "name": "com.tygazen",
-  "version": "0.26.3",
+  "version": "0.27.0",
   "displayName": "TygaZen SDK",
   "description": "The one game-integration surface for the TYGA game center (tygazen.com = community.tyga.games): native signup, the face/avatar wizard with a bundled DiceBear pixel-art renderer, clip-moment telemetry, and an in-game recorder that sends footage with a moment (iOS, macOS). One tygazen, one face, every game.",
   "unity": "2022.3",

@@ -2,6 +2,23 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.27.0 — 2026-12-10
+
+- THE WISHLIST AND FOUNDERS UI SHIP IN THE SDK, native (no webview), the same views as the web SDK 0.30.0 (Joe: no game
+  rebuilds them; ported from Cropsicles' own pages):
+  - `TygaZen.Wishlist.Show(options, onClose)`: the whole wishlist tree (radial field, spring physics, the saucer, drag, pan,
+    wheel and pinch zoom, node panel, signup form, confirmed dashboard, milestone bar). `options.personaKey` for a signed-in
+    Tygazen: no email field, one tap. Embed with `Wizard.WishlistTreeScreen.Build(element, host, options)`.
+  - `TygaZen.Founders.ShowWall(options, onClose)`: the founders wall (count, cards with avatar, Since date and badge, Show
+    more, offline and empty states, the call to action that closes at launch). Embed with `Wizard.FoundersWallScreen.Build`.
+  - `TygaZen.Founders.Badge(tier, size)` (UI Toolkit) and `BadgeTexture(tier, px)` (uGUI RawImage / sprite): the gold badge
+    for any row.
+  - Themed per title: `WishlistTreeColors` / `FoundersWallColors` (defaults are Cropsicles' look), fonts, noun and copy.
+- `WishlistClient.SignupMember(personaKey, opts, done)`: one tap for a signed-in Tygazen; `WishlistSignup.sentTo` is the
+  masked address. Needs game center 1.0.457.
+- `TitleConfig.launchedAt` + `HasLaunchDate` + `Launched(utcNow)`. Needs game center 1.19.0.
+- `GameCenterConfig.provisionOnGameCenter` is marked obsolete: it never did anything.
+
 ## 0.26.3 — 2026-12-10
 
 - CHECK YOUR EMAIL no longer asks the human check a second time: a send that got through answers a resend pass
