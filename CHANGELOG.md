@@ -2,6 +2,12 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.27.2 — 2026-12-10
+
+- The wizard stays LEGIBLE under any game theme: text colours that fall under 4.5:1 (WCAG AA) on their surface are nudged
+  just enough to pass, for the wizard only; the game's `TygaZen.Theme` is never changed. `TygaZenTheme.Readable(fg, min,
+  surfaces...)` and `TygaZenTheme.Legible()` (a corrected copy) are public for a game's own screens.
+
 ## 0.27.1 — 2026-12-10
 
 - The founders wall's call to action closes at the FOUNDER WINDOW (`TitleConfig.foundersCloseAt`, game center 1.20.0), not at launch; `TitleConfig.FoundersClosed(utcNow)`. Cropsicles and Chessingo keep founders open to 31 Dec.
