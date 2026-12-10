@@ -2,6 +2,16 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.26.1 — 2026-12-10
+
+- `Signup.Edit` for a member who came back through Log in opens THEIR face on Customise (read from the game center, the
+  avatar read's config, through `avatarProxyUrl`), never the guest SPAWN (Cropsicles P1, 10 Dec). The kept face now
+  records whose it is, so a second member on the same device never opens the first member's face; `Avatar.Mine` and
+  `MyBody` follow the same rule. A member whose face cannot be read: `onDone(null)`, `Client.LastError` says why.
+- Log in (Welcome back) takes an EMAIL OR A HANDLE (FEAT-2026-1210-0010, Joe P1 via Cropsicles): the field reads
+  "Email or handle", a handle may carry its @, and the game center resolves it to the member's email, mails the link
+  there and answers only a masked address. Joining still asks for an email. `WizardController.IsEmailOrHandle(s)`.
+
 ## 0.26.0 — 2026-12-10
 
 - `VersusRatingRow.country` and `VersusRatingRow.clanTag` (game center 1.18.0): ladder and around rows say where the
