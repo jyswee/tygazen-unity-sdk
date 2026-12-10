@@ -1,0 +1,33 @@
+fileFormatVersion: 2
+guid: 7e3fdd834f8fb4ce78fcc35b27af0cae
+PluginImporter:
+  externalObjects: {}
+  serializedVersion: 3
+  iconMap: {}
+  executionOrder: {}
+  defineConstraints: []
+  isPreloaded: 0
+  isOverridable: 1
+  isExplicitlyReferenced: 0
+  validateReferences: 1
+  platformData:
+    Any:
+      enabled: 0
+      settings: {}
+    Editor:
+      enabled: 0
+      settings:
+        DefaultValueInitialized: true
+    VisionOS:
+      enabled: 1
+      settings: {}
+    iOS:
+      enabled: 1
+      settings:
+        FrameworkDependencies: AVFoundation;VideoToolbox;CoreMedia;CoreVideo;QuartzCore;Accelerate;
+    tvOS:
+      enabled: 0
+      settings: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

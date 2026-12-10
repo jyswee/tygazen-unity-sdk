@@ -1,0 +1,1 @@
+{ "name": "TygaZen.Clips.WebGL", "rootNamespace": "TygaZen.Clips.WebGL", "references": ["TygaZen.Clips"], "includePlatforms": ["Editor", "WebGL"], "excludePlatforms": [], "allowUnsafeCode": false, "overrideReferences": false, "precompiledReferences": [], "autoReferenced": false, "defineConstraints": [], "versionDefines": [], "noEngineReferences": false }

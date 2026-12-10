@@ -1,0 +1,1 @@
+{ "name": "TygaZen.Clips.Apple", "rootNamespace": "TygaZen.Clips.Apple", "references": ["TygaZen.Clips"], "includePlatforms": ["Editor", "iOS", "macOSStandalone"], "excludePlatforms": [], "allowUnsafeCode": false, "overrideReferences": false, "precompiledReferences": [], "autoReferenced": false, "defineConstraints": [], "versionDefines": [], "noEngineReferences": false }

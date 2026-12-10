@@ -1,0 +1,674 @@
+{
+  "name": "tygaxel",
+  "version": 1,
+  "unit": "1 voxel = 1 face pixel of the 16x16 DiceBear pixel-art grid",
+  "voxel_m": 0.04,
+  "face_grid": {
+    "source": "DiceBear @dicebear/pixel-art 9.4.2 via grid.mjs (same version vipsallowed renders with)",
+    "measured_over": 400,
+    "head_rows": [
+      2,
+      11
+    ],
+    "head_cols": [
+      3,
+      12
+    ],
+    "ear_rows": [
+      5,
+      7
+    ],
+    "ear_cols": [
+      2,
+      13
+    ],
+    "hair_hat_rows": [
+      0,
+      1
+    ],
+    "neck_row": 12,
+    "neck_cols": [
+      7,
+      8
+    ],
+    "shoulder_rows": [
+      13,
+      15
+    ],
+    "shoulder_cols": [
+      2,
+      13
+    ]
+  },
+  "head": {
+    "front": "the face grid rows 0-12, extruded as a FLAT plate (the 3D flat head)",
+    "depth_vox": 9,
+    "sides_back": "skin; any column whose top pixel is hair/hat carries that colour over the top and down the back",
+    "shape": "near-CUBE (10w x 10h x 9d) \u2014 Joe 2026-10-17: Nouns are flat (head depth ~0.30 of width, body width:depth ~3.75 measured over all 60); cubic reads solid from every angle and gives the sides/back real canvas",
+    "bevel": "1-voxel pixel bevel (Joe 2026-10-17: 'dont make the edge of head THAT square - round it a bit'): drop the corner voxel on the top-front, top-back and bottom-back edges of the profile and on the back vertical edges; the face (front layer) is never touched"
+  },
+  "neck": {
+    "w": 2,
+    "d": 2,
+    "h": 1
+  },
+  "torso": {
+    "front_rows_from_face": [
+      13,
+      15
+    ],
+    "extra_rows": 5,
+    "w": 12,
+    "w_waist": 10,
+    "d": 8,
+    "colour": "recipe clothing (sampled from face rows 13-15, the dominant non-skin colour)"
+  },
+  "arms": {
+    "pose": "T",
+    "thickness": 3,
+    "d": 3,
+    "upper_len": 4,
+    "fore_len": 3,
+    "sleeve": "upper arm = clothing colour",
+    "forearm": "skin",
+    "hand": {
+      "len": 3,
+      "h": 5,
+      "d": 3,
+      "colour": "skin",
+      "thumb": {
+        "len": 1,
+        "h": 2,
+        "d": 1,
+        "at": "top edge, inner (wrist) end, front face"
+      },
+      "note": "Joe 2026-10-17: 'wider pixel hands so we can do waving and hand actions'. Taller than the 3-voxel arm (+1 above, +1 below) and a FLAT 2-deep palm so a wave reads from the front. Nouns have hand JOINTS (handL_jnt) but no visible hand at all.",
+      "fingers": {
+        "len": 2,
+        "of_hand_len": 3,
+        "note": "the outer 2 voxels of the 3-long hand are the Fingers block (folds to a fist); palm = the 1 voxel at the wrist + thumb"
+      }
+    }
+  },
+  "legs": {
+    "count": 2,
+    "w": 4,
+    "d": 4,
+    "gap": 2,
+    "h": 8,
+    "colour": "pants = deterministic from seed over PANTS palette (not a Noun-style solid stick)",
+    "shoe": {
+      "h": 3,
+      "upper_rows": 2,
+      "sole_rows": 1,
+      "toe_vox": 2,
+      "w": 5,
+      "colour": "shoe upper = deterministic from seed over shoe_palette (a customisable part, like hair/clothing)",
+      "sole": "deterministic from seed over sole_palette",
+      "note": "Joe 2026-10-17: 'we need some pixels for shoes so we can add colours'. v1 had a single dark row.",
+      "flare": "outward only: +1 voxel on each foot's OUTER side, so the 2-voxel gap between the feet stays open (Joe: shoes a bit wider than the leg)"
+    }
+  },
+  "pants_palette": [
+    "#2f3a56",
+    "#3b4a6b",
+    "#4a4a52",
+    "#5a3d2b",
+    "#2e4a3a",
+    "#6b4a8a"
+  ],
+  "skinning": "rigid: every voxel part 100% to ONE bone (blocky limbs never stretch)",
+  "rig": {
+    "standard": "VRM/Unity humanoid bone names, so UAL clips retarget via Expy Kit (alien pipeline) and Unity Mecanim / three.js / Godot map it with zero config",
+    "bones": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "UpperChest",
+      "Neck",
+      "Head",
+      "LeftShoulder",
+      "LeftUpperArm",
+      "LeftLowerArm",
+      "LeftHand",
+      "LeftThumb",
+      "LeftFingers",
+      "RightShoulder",
+      "RightUpperArm",
+      "RightLowerArm",
+      "RightHand",
+      "RightThumb",
+      "RightFingers",
+      "LeftUpperLeg",
+      "LeftLowerLeg",
+      "LeftFoot",
+      "LeftToes",
+      "RightUpperLeg",
+      "RightLowerLeg",
+      "RightFoot",
+      "RightToes"
+    ],
+    "why": {
+      "UpperChest+Spine+Chest": "torso twist for a golf swing / throws without bending the blocky torso",
+      "Shoulder": "shrug, arms overhead (celebrate, climb) without the shoulder block shearing",
+      "Fingers (one block)": "open hand <-> fist <-> grip (club, sword, controller); Thumb separate for thumbs-up / point",
+      "Toes": "push-off in run/jump; the shoe toe voxels ride this bone",
+      "Hips separate from legs": "sitting (karts, benches, chess table)"
+    },
+    "clearance": {
+      "shoulder_pivot_x": 8,
+      "arm_abduct_deg": 0,
+      "note": "Gate levers (FEAT-0136). UAL clips are slim-human: with the pivot ON the torso edge (x=6) a hanging 3-thick arm sinks 1-1.5 voxels (20-60mm) into the 12-wide torso. shoulder_pivot_x moves the arm pivot outward; arm_abduct_deg layers a constant outward lift under every clip (applied in the parent frame, so it follows the animation). Tuned by sweep against b3d selfx, never by hand. | DIAG (tools/tygaxel/diag_selfx.py): the hit is upper_arm x spine.003 AT THE SHOULDER \u2014 the torso's outer column at rows 13-15 sat on the pivot. shoulder_cap gives that column to the upper arm (a deltoid cap) with the pivot at 6.5, so a lowered arm rests ON the chest. | hip_pivot_drop: legs pivoted ON the torso's bottom edge, so thigh tops swung up into the torso hem and z-fought (vision 2026-10-17 'jagged tearing at the hem'); drop the hip pivot 1 voxel into the thigh.",
+      "shoulder_cap": false,
+      "sweep_2026_10_17": "pivot/abduct/cap sweep vs selfx (depth tol 20mm): 6,0 med 44.5; 7.5,0 38.1; 6,15 38.8; 7.5,12 39.6; 8,15 34.7 (arms visibly detach); cap 6.5,6 48.0 (worse). None pass: UAL is slim-human motion on a 12-wide cube torso. Decision pending with Joe: A robot-clip motion source / B torso taper / C voxel depth tolerance.",
+      "hip_pivot_drop": 0
+    },
+    "rigid_torso_note": "Vision FAIL 2026-10-17: 4 torso slices on 4 spine bones sheared into steps under UAL's spine curve. Fix = the whole torso is ONE block on DEF-spine.003 (the bone the arms/neck/head already hang from), keeping the source motion intact. Tried first: clearing spine.001-.003 keys (rigid spine) \u2014 killed the shear but pulled the arms into the chest (ship list 18 -> 10, Idle failed); reverted. | Also tried: whole torso rigid on DEF-spine.003 -> ship list 3/48 (lower torso swings into the hanging hands). Both reverted to the 4-slice torso. Root cause stands: UAL is HUMAN motion on a rigid blocky body. Proposed: Cube World (Quaternius CC0, cmu_bvh/cube_characters, 23-bone CharacterArmature, 18 clips authored for rigid blocky bodies) as the primary motion source.",
+    "source": "cube",
+    "sources": {
+      "cube": {
+        "glb": "cmu_bvh/cube_characters/Character_Male_1.glb",
+        "credit": "Quaternius Cube World (CC0) \u2014 CharacterArmature 23 bones, 18 clips authored for RIGID BLOCKY bodies",
+        "hips_bone": "Hips",
+        "limb_kw": [
+          "upperarm",
+          "lowerarm",
+          "fist"
+        ],
+        "body_kw": [
+          "torso",
+          "abdomen",
+          "hips",
+          "neck",
+          "body"
+        ],
+        "parts": {
+          "head": "Head",
+          "neck": "Neck",
+          "torso": "Torso",
+          "upper": "UpperArm.{S}",
+          "fore": "LowerArm.{S}",
+          "hand": "Fist.{S}",
+          "fingers": "Fist.{S}",
+          "thumb": "Fist.{S}",
+          "thigh": "UpperLeg.{S}",
+          "shin": "LowerLeg.{S}",
+          "foot": "LowerLeg.{S}",
+          "toe": "LowerLeg.{S}"
+        },
+        "joints": {
+          "Root": [
+            "root"
+          ],
+          "Body": [
+            "body"
+          ],
+          "Hips": [
+            "hips"
+          ],
+          "Abdomen": [
+            "abdomen"
+          ],
+          "Torso": [
+            "torso"
+          ],
+          "Neck": [
+            "neck"
+          ],
+          "Head": [
+            "head"
+          ],
+          "Shoulder.{S}": [
+            "shoulder"
+          ],
+          "UpperArm.{S}": [
+            "upper"
+          ],
+          "LowerArm.{S}": [
+            "fore"
+          ],
+          "Fist.{S}": [
+            "hand_whole"
+          ],
+          "UpperLeg.{S}": [
+            "thigh"
+          ],
+          "LowerLeg.{S}": [
+            "shin"
+          ],
+          "Foot.{S}": [
+            "foot_heel"
+          ]
+        },
+        "parts_note": "shoes ride the SHIN: Cube World Foot bones are root-parented baked IK placed for Cube World leg lengths, so on our shorter legs the shoes floated off the shins (side-view render 2026-10-17)"
+      },
+      "ual": {
+        "glb": "cmu_bvh/alien/ual_standard/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
+        "credit": "Quaternius Universal Animation Library (CC0) \u2014 human motion; extras only (sit/swim/spell), gate-filtered",
+        "hips_bone": "DEF-hips",
+        "limb_kw": [
+          "upper_arm",
+          "forearm",
+          "hand",
+          "f_middle",
+          "thumb"
+        ],
+        "body_kw": [
+          "spine",
+          "hips",
+          "neck"
+        ],
+        "parts": {
+          "head": "DEF-head",
+          "neck": "DEF-neck",
+          "torso": "@slices",
+          "upper": "DEF-upper_arm.{S}",
+          "fore": "DEF-forearm.{S}",
+          "hand": "DEF-hand.{S}",
+          "fingers": "DEF-f_middle.01.{S}",
+          "thumb": "DEF-hand.{S}",
+          "thigh": "DEF-thigh.{S}",
+          "shin": "DEF-shin.{S}",
+          "foot": "DEF-foot.{S}",
+          "toe": "DEF-toe.{S}"
+        },
+        "joints": {
+          "root": [
+            "root"
+          ],
+          "DEF-hips": [
+            "hips"
+          ],
+          "DEF-spine.001": [
+            "spine1"
+          ],
+          "DEF-spine.002": [
+            "spine2"
+          ],
+          "DEF-spine.003": [
+            "spine3"
+          ],
+          "DEF-neck": [
+            "neck"
+          ],
+          "DEF-head": [
+            "head"
+          ],
+          "DEF-shoulder.{S}": [
+            "shoulder"
+          ],
+          "DEF-upper_arm.{S}": [
+            "upper"
+          ],
+          "DEF-forearm.{S}": [
+            "fore"
+          ],
+          "DEF-hand.{S}": [
+            "hand"
+          ],
+          "DEF-f_middle.01.{S}": [
+            "fingers"
+          ],
+          "DEF-thumb.01.{S}": [
+            "thumb"
+          ],
+          "DEF-thigh.{S}": [
+            "thigh"
+          ],
+          "DEF-shin.{S}": [
+            "shin"
+          ],
+          "DEF-foot.{S}": [
+            "foot"
+          ],
+          "DEF-toe.{S}": [
+            "toe"
+          ]
+        }
+      }
+    },
+    "note_source": "Joe 2026-10-17 'go!': primary motion = Cube World (rigid blocky motion); UAL demoted to gate-filtered extras. voxels.mjs emits LOGICAL parts/joints; this map binds them to the active source skeleton.",
+    "joint_caps": {
+      "inset_vox": 0.3,
+      "depth_vox": 1.0,
+      "note": "Rigid segmented bodies open gaps / z-fight at pivots when joints bend (vision 2026-10-17: knee + neck gaps, hip-hem tearing, wrist shards). Each cap = an INSET box centred on the joint, riding the CHILD bone and reaching into the parent, so a bend never reveals daylight and never shares a face with the parts around it. hip_pivot_drop reverted to 0 (it stepped the thigh top).",
+      "caps": [
+        {
+          "joint": "neck",
+          "child": "head",
+          "w": 3,
+          "d": 3,
+          "axis": "z",
+          "colour": "skin"
+        },
+        {
+          "joint": "hip",
+          "child": "thigh",
+          "w": 3.4,
+          "d": 3.4,
+          "axis": "z",
+          "colour": "pants",
+          "sided": true
+        },
+        {
+          "joint": "knee",
+          "child": "shin",
+          "w": 3.4,
+          "d": 3.4,
+          "axis": "z",
+          "colour": "pants",
+          "sided": true
+        },
+        {
+          "joint": "shoulder",
+          "child": "upper",
+          "w": 2.6,
+          "d": 2.6,
+          "axis": "x",
+          "colour": "shirt",
+          "sided": true
+        },
+        {
+          "joint": "elbow",
+          "child": "fore",
+          "w": 2.6,
+          "d": 2.6,
+          "axis": "x",
+          "colour": "skin",
+          "sided": true
+        },
+        {
+          "joint": "wrist",
+          "child": "hand",
+          "w": 2.6,
+          "d": 2.6,
+          "axis": "x",
+          "colour": "skin",
+          "sided": true
+        }
+      ]
+    }
+  },
+  "distinct_from_noun": {
+    "noggles": "FORBIDDEN \u2014 gate fails on Nouns-glasses geometry",
+    "head": "a human FACE from the recipe, never an object/animal head",
+    "silhouette": "shoulders (12) WIDER than the head (10); a Noun head (24) overhangs a narrower body (15)",
+    "limbs": "shoulders, elbows, knees, big hands with fingers+thumb, toes, sockets, expression atlas \u2014 a Noun has stick limbs, no hands, no face",
+    "geometry": "100% generated by tools/tygaxel.py \u2014 no Noun mesh is ever imported into an output",
+    "depth": "CUBIC: head 10x10x9, torso 12x8 deep \u2014 a Noun is a flat slab from the side (head 24w x ~6d, body 15w x 4d)"
+  },
+  "shoe_palette": [
+    "#e8463c",
+    "#2f6fe0",
+    "#ffffff",
+    "#1d1d24",
+    "#f2c230",
+    "#3ec46d",
+    "#ff7ab8",
+    "#8a4bd6",
+    "#7a4a2a"
+  ],
+  "sole_palette": [
+    "#ffffff",
+    "#f4ede0",
+    "#1d1d24",
+    "#c9c9cf"
+  ],
+  "parts": {
+    "note": "Each part is its OWN mesh island skinned 100% to one bone (rigid voxel limbs never stretch). Joints split exactly at elbow / knee / wrist / ankle / toe so every hinge bends cleanly.",
+    "list": [
+      "head",
+      "neck",
+      "upper_chest",
+      "chest",
+      "hips",
+      "shoulder_L",
+      "upper_arm_L",
+      "forearm_L",
+      "palm_L",
+      "fingers_L",
+      "thumb_L",
+      "shoulder_R",
+      "upper_arm_R",
+      "forearm_R",
+      "palm_R",
+      "fingers_R",
+      "thumb_R",
+      "thigh_L",
+      "shin_L",
+      "shoe_L",
+      "toe_L",
+      "thigh_R",
+      "shin_R",
+      "shoe_R",
+      "toe_R"
+    ]
+  },
+  "sockets": {
+    "note": "Non-deforming attachment points (glTF empties parented to bones) so ANY game can attach props without knowing the mesh.",
+    "list": {
+      "socket_hand_R": "RightHand \u2014 club, sword, wand, controller, trophy",
+      "socket_hand_L": "LeftHand \u2014 shield, phone, second prop",
+      "socket_head_top": "Head \u2014 crowns (Chessingo king!), hats, halos, name tag",
+      "socket_back": "UpperChest \u2014 backpack, wings, jetpack, cape",
+      "socket_hip": "Hips \u2014 holster, belt items",
+      "socket_feet": "Hips at ground \u2014 shadow, kart seat, board alignment"
+    }
+  },
+  "face": {
+    "geometry": "head silhouette in voxels (flat 4-deep head)",
+    "front": "the 16x16 face rendered as a nearest-filtered TEXTURE on the head's front plate, with an EXPRESSION ATLAS so games swap faces by UV offset \u2014 no remodel per expression",
+    "expressions": {
+      "neutral": "the recipe as built",
+      "blink": "eye rows painted skin (eyelids)",
+      "happy": "recipe with a DiceBear happy mouth",
+      "sad": "recipe with a DiceBear sad mouth",
+      "talk_a": "open mouth",
+      "talk_b": "closed mouth",
+      "surprised": "round mouth"
+    },
+    "source": "every frame = faceGrid(recipe with ONE part overridden) \u2014 the same generator, so expressions can never drift from the recipe"
+  },
+  "clips": {
+    "note": "FULL movement library, not a baseline (Joe: 'comes with full movement animation - walk sit wave, dance, die etc'). Every tygaxel GLB ships all of these as named NLA tracks.",
+    "ual": {
+      "source": "cmu_bvh/alien/ual_standard \u2014 Quaternius Universal Animation Library [Standard], CC0, Godot GLB (46 clips)",
+      "method": "retarget onto the tygaxel humanoid rig via Expy Kit (the shipped alien pipeline: apply glTF transforms, T-pose REST align first)",
+      "clips": [
+        "A_TPose",
+        "Crouch_Fwd_Loop",
+        "Crouch_Idle_Loop",
+        "Dance_Loop",
+        "Death01",
+        "Driving_Loop",
+        "Fixing_Kneeling",
+        "Hit_Chest",
+        "Hit_Head",
+        "Idle_Loop",
+        "Idle_Talking_Loop",
+        "Idle_Torch_Loop",
+        "Interact",
+        "Jog_Fwd_Loop",
+        "Jump_Land",
+        "Jump_Loop",
+        "Jump_Start",
+        "PickUp_Table",
+        "Pistol_Aim_Down",
+        "Pistol_Aim_Neutral",
+        "Pistol_Aim_Up",
+        "Pistol_Idle_Loop",
+        "Pistol_Reload",
+        "Pistol_Shoot",
+        "Punch_Cross",
+        "Punch_Enter",
+        "Punch_Jab",
+        "Push_Loop",
+        "Roll",
+        "Roll_RM",
+        "Sitting_Enter",
+        "Sitting_Exit",
+        "Sitting_Idle_Loop",
+        "Sitting_Talking_Loop",
+        "Spell_Simple_Enter",
+        "Spell_Simple_Exit",
+        "Spell_Simple_Idle_Loop",
+        "Spell_Simple_Shoot",
+        "Sprint_Loop",
+        "Swim_Fwd_Loop",
+        "Swim_Idle_Loop",
+        "Sword_Attack",
+        "Sword_Attack_RM",
+        "Sword_Idle",
+        "Walk_Formal_Loop",
+        "Walk_Loop"
+      ]
+    },
+    "authored": {
+      "source": "keyframed by tools/tygaxel.py on the rigid voxel rig \u2014 UAL has no hand gestures, and blocky limbs make these simple to author exactly",
+      "clips": {
+        "wave_both": "both arms overhead waving",
+        "point": "index-style point: Fingers extended forward, Thumb tucked",
+        "celebrate": "jump + both arms up + happy face frame",
+        "clap": "hands meet in front, repeat",
+        "golf_swing": "UpperChest/Chest twist backswing -> follow-through, club in socket_hand_R (cf. golf game: SwordSlash was the swing)",
+        "throw": "overarm throw, prop released from socket_hand_R",
+        "victory": "fist pump",
+        "facepalm": "hand to face, sad face frame",
+        "shrug": "Shoulders up, palms up",
+        "dance_2": "tygaxel signature dance (second dance beyond UAL Dance_Loop)"
+      },
+      "note": "only what neither the robot set nor UAL has"
+    },
+    "face_sync": "clips drive the face atlas too: talk clips cycle talk_a/talk_b, Death01 -> blink frame held, celebrate/victory -> happy, Hit_* -> surprised",
+    "robot": {
+      "source": "cmu_bvh/tai_robots/_baseline_Robot.glb \u2014 Quaternius CC0 'Animated Robot' (43-bone RobotArmature), the rig RollaTRAX (our endless runner) plays with the tAI plush robots",
+      "method": "retarget robot -> tygaxel humanoid via an Expy Kit CUSTOM preset (as the alien pipeline did for UAL)",
+      "clips": [
+        "Robot_Idle",
+        "Robot_Standing",
+        "Robot_Walking",
+        "Robot_Running",
+        "Robot_Jump",
+        "Robot_WalkJump",
+        "Robot_Sitting",
+        "Robot_Dance",
+        "Robot_Death",
+        "Robot_Wave",
+        "Robot_ThumbsUp",
+        "Robot_Yes",
+        "Robot_No",
+        "Robot_Punch"
+      ],
+      "rollatrax_dropin": "export these 14 under the SAME names the game already plays, so a tygaxel swaps in for a tAI robot in RollaTRAX with zero game code (Joe 2026-10-17: 'rollatrax ... currently using our tai robot - a great base of animations')"
+    },
+    "priority": "1) robot (RollaTRAX-proven, has the gestures) 2) UAL 46 (locomotion/combat/sit/swim/drive depth) 3) authored remainder",
+    "scout": {
+      "source": "SCOUT (Jammo-based runner) from RollaTRAX \u2014 git.core.tyga.ai/tyga/rollatrax.com handoff/scout-reference.zip; repo not pushed yet (on Joe's other laptop), 404 as of 2026-10-17",
+      "license": "tyga.cloud Ltd proprietary (Joe, 2026-10-17: 'say tyga.cloud ltd proprietary for now')",
+      "use": "full clip set retargeted onto the tygaxel rig, same names as the game plays"
+    },
+    "bob": {
+      "source": "~/Downloads/bob_the_robot.fbx (+ Bob-the-Robot.unitypackage) \u2014 15-bone 'bob_rig'",
+      "license": "tyga.cloud Ltd proprietary (Joe, 2026-10-17)",
+      "clips": [
+        "idle",
+        "rest",
+        "walk",
+        "walk_gun",
+        "walk_push",
+        "run",
+        "run_gun",
+        "jump",
+        "jump_gun",
+        "in_air",
+        "falling",
+        "falling_col",
+        "hurt",
+        "die",
+        "attack",
+        "kick"
+      ],
+      "why": "action-game set (hurt/die/attack/kick/falling/push) that UAL and the tAI robot lack in this form"
+    },
+    "level_feet": {
+      "clips": ["Idle", "Idle_Attack", "Idle_Hold", "No", "Yes", "Wave", "Punch"],
+      "root_from": "Walk",
+      "breath_mm": 8,
+      "planted_note": "Coordinator 2026-12-01 (Godot lane, live 0.1.8): straight SHINS alone left the donor's Body bob + thigh swing to a per-FRAME Root re-ground, so Root and the Foot IK bones under it bobbed 31 mm, 5-8 cm under Walk/Run. Now the standing clips PLANT the legs: thighs + shins at rest under a constant Body (its mean place, height solved so the lowest sole is on y = 0) on ONE Root height, the Root of root_from (Walk), so standing and walking share one floor reference; the upper body keeps the clip's life: the Body's turn moves onto the Hips and its bob becomes a downward-only breath of up to breath_mm on the Hips. morph bake.mjs step 5-0, build.py level_feet(). Gate: morph tests/planted_feet.test.mjs.",
+      "note": "BUG-2026-1127-0016 (Joe 2026-11-27: 'part of the foot ROCKS into the ground'): shoes ride the shin, and the donor's standing clips stand on bent knees, so every shoe tipped 24-42 degrees. In these clips the bake keeps each shin at its rest orientation relative to the root every frame (straight knee, level shoe). Gate: morph tests/foot_level.test.mjs (sole within 5 deg of level, within 5 mm of the floor, planted rocking control). build.py must do the same (parity)."
+    },
+    "idle_arms": {
+      "clips": ["Idle"],
+      "target_deg": 17,
+      "max_deg": 21,
+      "fore_target_deg": 10,
+      "thumb_forward": true,
+      "step_deg": 0.5,
+      "clear_tol_mm": 2,
+      "note": "FEAT-2026-1130-0042 (Joe 2026-12-01 ruling 'Lower the Idle arms'): the donor Idle held the upper arms 41-42.5 deg from straight down (measured in Godot, every world), read by AI vision as an A-pose 'arms held out'. In these clips each upper arm is turned toward straight down by ONE angle per side (the loop's mean minus target_deg), every frame, about the axis that carries it toward down: the sway and breathing ride on top, then each FOREARM is turned the same way to a loop mean of fore_target_deg from down, keeping its own swing, and the hand rides it (vision 2026-12-01: with only the upper arms lowered, the donor's forward-bent elbows held the hands up at the waist and read as a shrug). Then (thumb_forward) each WRIST turns about the hand's length axis by one angle per side so the thumb faces forward, palms to the thighs (vision 2026-12-01: the donor wrist left the thumbs pointing out, a splayed hand). The upper-arm angle is target_deg unless this body's arms or hands would then sink into it (tall torso, robe hem, wide held prop): then the smallest angle above it in step_deg that clears every frame (no arm/hand voxel more than clear_tol_mm inside a torso or leg voxel; the upper-arm stub inboard of the shoulder pivot excepted, it turns inside the shoulder in every clip), up to max_deg. Runs after Sit (authored from Idle's first frame) and after the feet grounding, so no other clip changes. Gate: morph tests/idle_arms.test.mjs (angle within [12, 22] over the loop; no arm/hand voxel inside the torso or thighs at any frame on every body build x height and every cast design; the other clips byte-identical; planted controls: the 42-deg Idle fails the angle, a 5-deg Idle on the widest build fails the clearance). build.py idle_arms() must do the same (parity)."
+    },
+    "ship": {
+      "source": "cube",
+      "note": "MEASURED by tools/tygaxel/shiplist.sh (b3d selfx, rest baseline + <40mm = under 1 voxel). build.py exports ONLY these; the rest wait for chunky-body robot clips (FEAT-0132). Never hand-edit.",
+      "clips": [
+        "Death",
+        "Duck",
+        "HitReact",
+        "Idle",
+        "Idle_Attack",
+        "Idle_Hold",
+        "Jump",
+        "Jump_Idle",
+        "Jump_Land",
+        "No",
+        "Punch",
+        "Run",
+        "Run_Attack",
+        "Run_Hold",
+        "Sit",
+        "Walk",
+        "Walk_Hold",
+        "Wave",
+        "Yes"
+      ],
+      "pending_replacement": []
+    }
+  },
+  "exports": {
+    "glb": "rigged + clips + sockets + face atlas \u2014 three.js, Unity (glTFast), Godot, our viewer",
+    "sprites": "optional 2D sheets (4 or 8 directions x clips) for 2D games, rendered from the same GLB",
+    "portrait": "head-and-shoulders PNG at 512/256/128/64 (same sizes vipsallowed ships)"
+  },
+  "accent_palette": [
+    "#3fd8ff",
+    "#ff3fa4",
+    "#ffb627",
+    "#9b5cff",
+    "#3ec46d",
+    "#ffffff"
+  ],
+  "side_back": {
+    "note": "Joe 2026-10-17 picked the top-5 side/back ideas to make tygaxels unlike Nouns (a Noun head is a thin slab from the side and blank from behind).",
+    "hair_wrap": "hair colour carried over the top and down the back; LONG hair (front grid shows hair below row 8 at the sides) hangs to the shoulders; sideburns on the sides",
+    "ears": "the face's ear pixels (rows 5-7) given depth on the head sides",
+    "nose": "1 voxel proud of the face at row 8 \u2014 visible only in profile",
+    "id_tag": "4x4 pixel code from hash(seed) on the upper back, accent on a darker-shirt plate \u2014 signature mark + link to the vipsallowed identity",
+    "side_stripe": "1-voxel accent stripe down the torso and pants sides, continued as a stripe pixel on the shoe; heel tab in accent",
+    "side_shading": "side faces 15% darker than the front, back faces 25% darker \u2014 baked tone so the form reads in flat-lit / 2D games",
+    "collar": "1-row collar ring at the back of the neck, darker shirt"
+  },
+  "glasses_restyle": true,
+  "glasses_restyle_note": "Joe 2026-10-18: square noggle-like DiceBear lenses are restyled in 3D only (corners knocked out -> rounded frame); 2D face untouched. core.mjs restyleGlasses().",
+  "id_qr": {
+    "note": "Joe 2026-10-19: optional QR ID patch on the upper back (recipe.idTag='qr', the builder's Body tab) replacing the 4x4 pixel tag; encodes citizenId(seed). Version-1 QR (21x21) + quiet zone on a plate_vox square, run-merged cap boxes thick_vox proud of the back. Gate: tools/tygaxel/qr_gate.mjs decodes it. | v2 2026-10-19: plate 6 vox on rows 15-20 (was 7 from row 14) \u2014 long hair hanging down the back reaches row 14 and covered the finder patterns (widget e2e render did not decode); gate now checks nothing occludes the patch. | v3 2026-10-19 (Joe: 'i need a bit of padding at bottom ... it literally stops on the edge'): plate 5 vox centred in rows 15-20 with margin_vox shirt above AND below; gate enforces the margin. | v4 2026-11-27 (BUG-2026-1127-0016): gap_frac, every module box stands 5 % of a module off its neighbours, so no two closed boxes share a face (flatface SHELL read the shared faces as a sealed cavity); qr_gate still decodes.",
+    "ecc": "M",
+    "quiet": 2,
+    "plate_vox": 5,
+    "top_row": 15,
+    "thick_vox": 0.12,
+    "dark": "#121212",
+    "light": "#f4f1ea",
+    "gap_frac": 0.05,
+    "margin_vox": 0.5
+  }
+}

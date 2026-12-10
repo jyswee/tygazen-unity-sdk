@@ -1,0 +1,1030 @@
+# Changelog
+
+All notable changes to the TygaZen SDK (`com.tygazen`).
+
+## 0.26.0 — 2026-12-10
+
+- `VersusRatingRow.country` and `VersusRatingRow.clanTag` (game center 1.18.0): ladder and around rows say where the
+  member is from and their clan in this title, as board rows do (empty when unset).
+- New, the launch calls (the JS SDK 0.27.0 set, game center 1.14.0):
+  - **`TygaZen.Founders.Wall(q, done)`** (`FoundersWallQuery` order, limit, cursor, test) -> `FoundersWall` { count, rows,
+    nextCursor, HasMore }: keyless `/api/v1/founders/public?title=` by default, `GameCenterConfig.foundersProxyUrl`, or a gameKey.
+    test is include | exclude (else refused locally, test-invalid).
+  - **`TygaZen.Founders.Lookup(personaKeys, done, test)`** -> `FoundersLookup.byPersonaKey` (EarlySupporter or null), up to
+    200 keys (deduped); foundersProxyUrl + /lookup or a gameKey, no keyless twin (founders-not-configured).
+  - **`TygaZen.Title.Config(done, platform, version)`** -> `TitleConfig` { notice + HasNotice, update + HasUpdate, links,
+    seasons, Switch(name), HasSwitch(name), Version(platform) }: keyless `/api/v1/title/config/public?title=`, or
+    `GameCenterConfig.titleProxyUrl` + /config, or a gameKey. Read only.
+  - **`TygaZen.Players.Verified(personaKey, done)`** and **`Resolve(done, device | realtime)`** -> `PlayerWho` { via,
+    personaKey, handle, guest, verified, NotFound }, through careProxyUrl or a gameKey; exactly one of device / realtime.
+  - **Guests**: `GameCenterConfig.guestToken` (runtime only, never saved): the signupToken your server got from
+    POST /api/v1/players/guest; the wizard's claim sends it as `guest`.
+  - `HubJson` (Member / Members): the hub's maps (versions, switches, the lookup) that JsonUtility cannot read.
+  - Tests: `LaunchCallsRequestTests` (9, PlayMode, a stand-in hub: keyed / proxy / keyless paths, local refusals, the guest
+    on the claim with a CONTROL). PlayMode 147/147 (7 env-gated skipped), EditMode 158/158.
+- New: **friends ranking** (game center 1.17.0, FEAT-2026-1209-0174): `BoardQuery.friendsOf` on `Boards`, and
+  `VersusLadder(limit, offset, friendsOf, gameKey, done)`: the board or ladder among one member and their friends
+  (mutual follows). `rank` counts among them; each row adds `globalRank` (its place on the whole board or ladder);
+  `page.friendsOf` (`FriendsOfInfo`: personaKey, friends, truncated) with `HasFriendsOf`. Through a proxy, set
+  friendsOf from the signed-in session. An empty friendsOf on the ladder is refused locally (`friendsOf-required`).
+- New on `BoardQuery`: `period`, `around`, `radius` (game center 1.16.0). `ProgressClient.BoardsQuery(q)` is public.
+- Unchanged: a BoardQuery with none of the new fields sends the query 0.25 sent (EditMode CONTROL). EditMode 158/158.
+- Fix (BUG-2026-1209-0073, unity-demo-game): at 1280x800 with a title's own font and gloss pills, PICK YOUR HANDLE stacked
+  BACK over THAT'S ME. The action row was decided on an ESTIMATE (0.72 em a letter); it is now settled after the first
+  layout on the labels MEASURED in their real font, either way (row when they fit, stack when they do not). A phone in
+  portrait still always stacks (7b.4).
+- Fix (BUG-2026-1209-0072, unity-demo-game): the board rank column fitted "#99"; "#100" crowded the face and "#1704" ran
+  under it. The column now takes the widest rank shown, measured, so every row's face stays in one column.
+- Tests: WizardCompositionTests `Handle_actions_share_one_row_at_1280x800_with_gloss_pills` and
+  `Handle_rank_column_fits_the_widest_rank_and_the_faces_still_line_up` (42, 101, 1706), both failing before the fix.
+  PlayMode 138/138 (7 env-gated skipped), EditMode 158/158.
+
+## 0.25.2 — 2026-12-09 (the sign-up wizard to the UI GDD; Founders)
+
+Two parts: the sign-up wizard rebuilt to the UI GDD (legibility, BUG-2026-1208-0697, then the design passes 2, 3, 3b
+and 3c, signed off by Joe on 2026-12-09), and `TygaZen.Founders` for a founders edition.
+
+### The sign-up wizard (legibility and the UI GDD design passes)
+
+Built to the UI GDD (docs/tygazen-ui-gdd.md on the hub) and Joe's rulings of 2026-12-08; replaces the first 0.25.2 cut
+(3ae521d), which was held against that document. Second design pass to the GDD's 7b (composition, Joe's review of the
+first capture set, 2026-12-09) and 7c (the 3D body on screen):
+
+- **The card fits the step** (7b.1): 880 wide on a desktop; a grid step (SPAWN, MAKE IT YOURS, the flag grid) keeps the
+  full 680 its scrolling grid needs, any other step is as tall as its content, min 480, max 680, centred (measured at
+  1280x800: handle 563, claim 549, inbox 623, done 664, log in 480). Panels are as tall as their content and a grid as tall
+  as its rows (it was stretched to the column, leaving large empty lavender panels). The skin tab is a grid of your face in
+  each skin colour (it was a hint in an empty panel) and replaces the swatch row there.
+- **Single-column steps** (7b.2): Log in, CHECK YOUR EMAIL, DONE and the Reveal are one centred column 560 wide, the
+  player above, the actions under the form.
+- **PICK YOUR HANDLE shows the board around you** (7b.3): up to two real rows above and two below your row (rank, face or
+  the handle's initial, handle, flag, score), your row live as you type. Rows come from the new
+  `TygaZenTheme.BoardNeighbours` hook (`BoardAround`, `BoardNeighbour`), which a title fills from its own board or the
+  World League (the wizard has no key and the player no persona before the claim, so `ProgressClient.VersusAround` cannot
+  serve it); with no hook or no rows, your row alone and the panel shrinks to fit. The wizard never invents a neighbour.
+- **Actions under what they act on** (7b.4): under the handle form on HANDLE, under the work column on every other
+  two-column step, under the form in a single column; secondary left, primary right, one row when both fit (equal halves,
+  or in proportion to the labels when one is long), stacked with the primary last on a phone in portrait. The inline
+  error sits directly under them; links and fine print under that.
+- **One BACK** (7b.5): the corner BACK is gone, everywhere (portrait's top row too); the in-card BACK stays. Log in has
+  an in-card BACK (with "New here? Join" as a link when opened on its own); SPAWN gets a "Not now" link beside "Already a
+  player? Log in". Escape, the Android back button and a gamepad's cancel do what BACK does (`WizardScreen.SystemBack`; an
+  open flag grid closes first), from the panel's KeyDown / NavigationCancel and, where the legacy input manager is on, the
+  Escape key when nothing in the panel has focus.
+- **The body fills the frame** (7c.1): the 3D preview's camera is fitted to the posed body (the web prototype's fit, then
+  corrected by projecting the body through the camera): its height fills 90% of the frame, its widest width over the
+  turntable's angles 89% (measured), centred, the eye lifted 4% of the height. It replaces the Godot SDK's fixed eye
+  (0, 0.95, 4.2), which drew the body at about half the tile. Customise, Body, DONE and the end of the Reveal use it.
+- **The Reveal turns a full 360 degrees as the body grows** (7c.2): `MorphReveal.YawAt` is one smoothstep-eased turn from
+  T_YOU (0.8 s) to T_WAVE (3.2 s), face-on as it waves; it replaces the 35-degree swing to three-quarter and back
+  (`SwingDeg` is now `TurnDeg = 360`). Reduced motion: no turn, straight to the wave.
+- Fixed: a wizard closed mid-Reveal threw a NullReferenceException every frame until the rig was gone (the morph's Update
+  ran against the disposed body); `BodyPreview.Dispose` now stops the morph first.
+- Copy: DONE's "Change your look any time from the lobby." (the separate fine print under PLAY is gone).
+
+- **Desktop card 880x680** (Joe's ruling 1; was 620x640): landscape columns 40% (the player) / 60% (the work area) with a
+  24 gap, 24 padding. **Three flag columns** at 1280x800 and 1920x1080 with whole country names; a two-word name wraps at
+  its space onto a second line the cell reserves. A tablet's portrait card is at most 640x960, centred. A phone on its side
+  gets a card that fills the width between the gutters, pills across its foot, the colours under the player.
+- **One type scale** (UI GDD section 3): `TypeRole` Title / Heading / Body / Caption / Button, `TygaZenTheme.RoleSize(role,
+  tier)` = 22/17/14/14/16 phone, 28/22/18/18/20 tablet, 30/24/20/20/22 desktop (a theme that raises its floor scales its
+  tier by the same ratio). Every wizard text goes through one helper that picks the role and applies the floor; line height
+  1.3 body, 1.15 headings (`TygaZenTheme.LineHeight`, laid out by TextCore's line-height). No other sizes remain.
+- **Panel units are points on a device**: on a phone or tablet build with a dpi, one panel unit is one point (px x 160 /
+  dpi) in either orientation. A phone held sideways was scaled to an 800-unit-tall panel, so "14 pt" drew at under 7 points.
+  Desktop keeps the 1280x800 (landscape) and 390x844 (portrait) references.
+- **4-pt grid**: every margin, gap and padding is 4, 8, 12, 16, 24 or 32.
+- **Pills** (UI GDD section 5): the label is one line at the Button size, never shrunk or wrapped for the SDK's own copy
+  (a title's longer `Words` shrink to the floor, never wrap); copy shortened where it could not fit: USE A DIFFERENT EMAIL
+  -> **USE ANOTHER EMAIL**. A drop shadow of `ShadowOffset`; **pressed**: the face 12% darker and the shadow down to 1, in
+  80 ms, eased; **disabled**: 45% opacity, no gloss, no shadow (RESEND in its cooldown; THAT'S ME while the handle cannot
+  pass looks disabled but still answers with the reason). Candy gloss (`theme.Gloss`): one soft highlight in the top 35% above the cap line
+  (the bottom-right streak is gone); the label's outline is replaced by a soft drop, which read hollow. Side by side in
+  portrait when both labels fit, else stacked with the primary last.
+- **CLAIM preview** back to its designed 0.46 of the column (UI GDD 7.3).
+- **Hit areas** of 44x44 points or more on a phone (Q6): pills, BACK, tabs and chips 44 tall, swatches a 44 target around a
+  32 chip, the log-in link a 44-tall button, fields 48 tall. The human-check answers are selection chips, not pills.
+- **Contrast** (Q4), computed in the tests for the default theme and its gloss style. Default colours
+  changed where they failed: `Heading` E30F2E -> **D10D2B** (4.29 -> 4.93:1 on the grey panel), `Muted` 8A8A8A ->
+  **666666** (3.08 -> 5.13:1), `FieldError` FF5A5A -> **C62828** (3.06 -> 5.62:1 on the card). The inline error now uses
+  `FieldError` (it was a hard-coded salmon) and sits under the action that failed (beside the pills on a desktop).
+  Theme assets keep their own saved colours.
+- **Reduced motion** (Q8): `TygaZenTheme.ReducedMotion` (default off; Unity has no OS read, so the title sets it) and
+  `WizardScreen.ReducedMotion`: no field shake, instant pill presses, the 3D Reveal jumps to the wave, the body preview does
+  not turn by itself. The refusal shake is now 240 ms eased (was 350).
+- **A press survives a rebuild** (BUG-2026-1208-0708, the web's BUG-2026-1208-0699): a Rebuild that landed while a button
+  was held (the rig finishing on the Body step, Inbox's one-second tick, a resize, a second finger) cleared the button and
+  its click was lost. While a pointer is down in the panel a Rebuild waits and runs once on release.
+- Content that a small phone cannot hold scrolls (never clips); a desktop or tablet holds every step without scrolling.
+- Tests: `WizardLegibilityTests` (23 PlayMode, was 9): every 2D step and the Log in step on the GDD's six matrix sizes in
+  both themes (role per text and its size, floor, no word broken, no pill wider than its label box, nothing out of the card
+  or under the pills, 44x44 targets on a phone, no scrolling on desktop/tablet, at least one whole grid row); the 880 card,
+  40/60 columns and three flag columns at 1280x800 and 1920x1080; the CLAIM preview size; contrast in both themes and the
+  WCAG math; pressed and disabled pills through a real pointer press; the gloss band; line heights measured; reduced motion;
+  the tablet card; a phone on its side in points; the role table; the 4-pt grid. `WizardBodyScreenTests` adds the
+  press-held-through-a-rebuild case. `WizardScreen.DeviceOverride` (internal) stands a matrix size in for a 160 dpi device.
+  Capture lane: the six matrix sizes, `<step>-<state>.png` names, the pressed and disabled pills, the handle, claim and
+  log-in errors, and the Log in step.
+- Tests, second pass: `WizardCompositionTests` (17 PlayMode): the composition checks (card fits, 480-680, centred; no
+  panel under 70% filled and the desktop work column at least 70% filled; single-column steps have no second column; the
+  actions below every input of their column, primary right or last, stacked on a phone; one BACK, in the card; nothing
+  interactive outside the card) on every 2D step on the six matrix sizes; the card heights at 1280x800 and 1920x1080; the
+  560 column; the board around you (5 rows in order, your row alone with no hook, rows near the top and rows with no
+  handle dropped); Escape; the human check with a question on CLAIM and Log in at 1280x800 and 390x844; the Body step's
+  layout at 1280x800 and 390x844 and its fitted camera (height 88-92%) at 1280x800, 390x844 and 820x1180; the Reveal as one
+  centred column. `MorphRevealTests` adds the turn (one eased monotonic full turn, 0 at T_YOU, 360 at T_WAVE). The first
+  pass's invented purple / lime / berry "candy" palette is gone from the tests and the capture lane: the gloss tests run on
+  `GlossTheme()` (the default colours with the gloss style). The capture lane draws the default theme, or a title's real
+  theme from `TYGAZEN_CAPTURE_THEME_JSON`; it stubs the board around you and a human-check question (lane only) and adds
+  MAKE IT YOURS in 3D, the Body step (default and picked), the Reveal at 0.4, 1.0, 1.6, 1.9, 2.2, 2.8 and 3.4 s, and DONE
+  in 3D. EditMode 156/156; PlayMode 114 passed, 7 skipped (the opt-in live and capture lanes), 0 failed.
+
+Third design pass, to the GDD's 7d (the 3D body gets the space; Joe, 2026-12-09), keeping everything above:
+
+- **Body step** (7d.1): the turning body's tile is the player's column from under the title to the actions' foot; on a
+  desktop card that column is 55% of the card on this step (a body with its arms out is about as wide as it is tall, so
+  40% would cap it near 47%), the swatches keep the work column with the actions pinned level with the tile's foot, and
+  "Your face, in 3D. Drag to turn. Pick the rest." sits in the tile's own foot. A tablet in portrait draws the body the
+  card's width, square, with each pick on one line (label column + swatches); a phone in portrait gives it 240 (was 190).
+  Measured: the body is **0.637** of the card's inner height at 1280x800, **0.638** at 1920x1080, **0.604** at 820x1180
+  (0.861 at 844x390; 0.284 at 390x844, no target there).
+- **The Reveal** (7d.2): the body is the screen. No title; the morph fills the card above one caption line (your handle,
+  "This is you, in 3D.") with SKIP at its end; the explainer moves to DONE. Measured once the camera has pulled back
+  (2.05 to 3.05 s): **0.79-0.84** of the card's inner height at 1280x800 and 1920x1080, **0.80-0.85** at 820x1180,
+  **0.75-0.80** at 390x844, **0.84-0.89** at 844x390.
+- **DONE in 3D** (7d.3): the card grows to its 680; the body takes what the handle, the explainer ("Your face, now in 3D.
+  It goes with you to every Tygazen game. Change your look any time from the lobby."), your board row and PLAY leave.
+  Measured: **0.496-0.497** at 1280x800 and 1920x1080, **0.630** at 820x1180, **0.515** at 390x844, **0.859** at 844x390.
+- **A phone on its side** (7d.4) has its own layout on every step: two columns, the player (2D or 3D) the card's full
+  height on the left; the title, the step's content and the actions on the right. Only the content scrolls, inside that
+  column (a grid step's grid is its scroller), with a soft fade in the card's colour over its fold while there is more;
+  the actions are pinned at the column's foot; no step scrolls as a whole card. CLAIM's terms are pinned under SEND (never
+  scrolled out of sight before the send); two pills share the row where they really fit (USE ANOTHER EMAIL + RESEND).
+- The preview's texture now has its tile's shape and pixels (long side at most 1536): pass 2 drew 512x512 into a square
+  inside the tile. A resize refits the camera from the idle pose the last fit measured (never the wave). The fit's target
+  is 91% of the limiting side (was 90%; 7c.1 asks 88-92%), and the Reveal's opening face fills 80% of the tile's SHORTER
+  side.
+- MAKE IT YOURS in portrait: the player grows into what a short grid leaves (it was 96 points over an empty lower third).
+- Joe's review of pass 3 (signed off with two nits; he kept the 55% Body column and the tablet's dropped QR line):
+  - A swatch row that wraps is balanced, never an orphan: desktop Body SHOES was 7 + 2, now 5 + 4 (the same rule for
+    every swatch row, e.g. a colour row under the player on a phone on its side).
+  - On a phone on its side the fold is snapped to whole controls: the first field, label, pill, swatch or chip the
+    column's foot would cut is covered in the card's colour from its top down, a field label goes with the control it
+    heads, and the soft fade lies only in the gap above, never across a control (it had cut through CLAIM's date-of-birth
+    fields and Body's TRIM label). MAKE IT YOURS takes a fifth column on a phone 360 points tall on its side so one whole
+    row still fits.
+  - Tests: `WizardSpaceTests` + 3 (balanced swatch rows at 1280x800 and 1920x1080; the phone-landscape walk at 740x360 too)
+    and, on every phone-landscape step at the top, half way and at the end of its scroll, no control or label crossing the
+    fold or its fade and no label left alone over it. EditMode 156/156; PlayMode 134 passed, 7 skipped, 0 failed.
+- Joe's review of 3b (the fold hid CLAIM's date of birth with no cue): on a phone on its side **every required input is
+  on screen without scrolling** (844x390 and 740x360); the fold is for the optional and long content only.
+  - CLAIM: the handle rides on the title's line; EMAIL (52%) and DATE OF BIRTH (48%) share one row, the first under the
+    title, with the human check right after; the terms sit at the foot of the player's column, level with SEND (at
+    740x360 they no longer fit pinned under the actions with every required input above them).
+  - Log in: the email heads the work column; the human check sits under the welcome in the left column with "New here?
+    Join"; the lead and the reassurance follow the email.
+  - The human check's answers balance when they wrap (3 + 3, never 5 + 1); a field label sits 8 under its neighbour on a
+    phone on its side; date fields and chips keep their 44-point width; a panel the fold would show only the top of goes
+    under it whole; the left column's own scroller (MAKE IT YOURS) snaps its fold the same way.
+  - Tests: every phone-landscape step at both sizes asserts each text field, the country field and each human-check
+    answer whole on the card, unscrolled and above the fold, and the answers never wrap unevenly. EditMode 156/156;
+    PlayMode 134 passed, 7 skipped, 0 failed.
+- Tests, third pass: `WizardSpaceTests` (17 PlayMode): the body's measured share of the card's inner height (the posed
+  body projected through the preview camera x the height the texture is drawn at / the card's content height) on Body
+  (>= 60% at 1280x800, 1920x1080, 820x1180, 844x390; logged at 390x844), every Reveal frame after the camera's pull
+  (>= 70% at all five sizes), DONE in 3D (>= 45% at all five sizes); the texture has the tile's shape; a phone on its side
+  on every step (2D, Log in, the human check, Body, MAKE IT YOURS in 3D, DONE in 3D): two full-height columns, no
+  whole-card scroll, the actions in the work column's pinned foot and fully on the card, the title in the work column, the
+  player the column's full height, no text (clipped to its scroller) in the actions' row, the fade shown exactly when
+  there is more, and scrolled to its end the last line clears the actions. `WizardCompositionTests`: the fitted camera is
+  checked on the limiting side; a phone on its side is not a single-column step. EditMode 156/156; PlayMode 131 passed,
+  7 skipped, 0 failed.
+
+### Founders
+
+- New: **`TygaZen.Founders`**, so a title can run a founders edition (FEAT-2026-1208-0105, on the hub's
+  FEAT-2026-1208-0067). Early-supporter status is the hub's fact, read off the member's confirmed wishlist rows and
+  served in their standing (`GET /api/v1/players/<personaKey>/standing`); a title shows it and never grants its own.
+  `founder` = a confirmed wishlist signup on a title before its launch; `recruiter` = a founder who brought 3 or more
+  people. Same names as web @tygaria/tygazen 0.26.0; the Godot port follows the same contract.
+  - `TygaZen.Founders.Of(personaKey, Action<EarlySupporter> done, gameKey = null)`: the `EarlySupporter`
+    (`tier`, `since`, `titles`) for a founder or recruiter; `null` for anyone else and for a player the hub does not
+    know (404, also how a malformed personaKey answers); on any other failure an `EarlySupporter` with `error` set
+    (`Failed` true, `IsFounder` false).
+  - `TygaZen.Founders.IsFounder(personaKey, Action<bool> done, gameKey = null)`: true for tier founder or recruiter,
+    false for anyone else and for any failed read.
+  - `TygaZen.Founders.Standing(personaKey, Action<PlayerStanding> done, gameKey = null)`: the whole block (`handle,
+    createdAt, emailVerified, ageConfirmed, banned, careExcluded, country`, and `EarlySupporter` / `HasEarlySupporter`),
+    `null` for a 404, or a `PlayerStanding` with `error` set.
+  - Each returns the `Coroutine`, so it can be yielded. Underneath is `TygaZen.Founders.FoundersClient` (assembly
+    `TygaZen.Extensions`, Care's shape): `Read(personaKey, gameKey, Action<bool, StandingRead>)` for the raw response,
+    and `Of` / `IsFounder` / `Standing` as above.
+- Same door as Care: reads through `GameCenterConfig.careProxyUrl` (the client appends `/<personaKey>/standing`), or a
+  `gameKey` from editor/server code (`Authorization: Bearer`, to `<gameCenterUrl>/api/v1/players/<personaKey>/standing`).
+  Your care proxy must forward the `/standing` path too. Unconfigured reads answer `founders-not-configured` without a
+  request. No cache: the hub answers standing `no-store`.
+- JsonUtility reads `"earlySupporter": null` (or no field) as an empty object; `PlayerStanding.EarlySupporter` and
+  `HasEarlySupporter` turn that into null/false. Read those, never the raw field.
+- `TygaZen.Wizard` (the facade's assembly) now references `TygaZen.Extensions`.
+- Tests: EditMode `FoundersTests` (founder, recruiter, null, missing field, unknown tier, 404 / 500 / malformed,
+  unconfigured refuses before any request); PlayMode `FoundersRequestTests` against an in-process stand-in hub (proxy
+  path with the player token and `X-TygaZen-Title`, gameKey path, 404, 500, and the facade after `Init`).
+
+## 0.25.1 — 2026-12-08 (GameKlipz consent text)
+
+- The clips consent card (`TygaZen.Wizard.ConsentCard.Body`) now reads, word for word: "This game clips your best
+  moments and posts them to GameKlipz under your name. Anyone can watch and share them, and your clips can earn you
+  achievements. Turn it off any time in Settings." GameKlipz's 8 Dec text; the same words as web
+  @tygaria/tygazen 0.25.0 and Godot v0.26.1. A PlayMode test pins the exact string. Nothing else changes.
+
+## 0.25.0 — 2026-12-08 (the morph, and a member's own body)
+
+- Wizard: the REVEAL is now the morph (FEAT-2026-1208-0040), ported from the Godot SDK's `morph_reveal.gd` on the
+  same clock: your flat 16x16 face on the head's front plane (0-0.8 s); a hard swap to the face's own cells as cubes;
+  every body cell flies from the face plane to its cell, top rows first, with a pop toward the camera while the body
+  turns to a three-quarter (0.8-3.0 s; the head's deeper cells fly behind the face, never over its eyes); the rigged
+  body swaps in on exactly those cells (3.15 s), turns back and waves (3.2 s), then idles. The camera starts where the
+  2D face was and eases back to the full body. DONE follows by itself. Skip (or BACK) ends it at once on the shown
+  body. A log in or a code sign-in still never sees it. The cubes are one mesh drawn with the rig's own material
+  (nothing global, no extra shader). `WizardScreen.ReducedMotion` jumps straight to the wave.
+- Wizard: drag the 3D preview sideways to turn your Tygazen (mouse or finger); the slow spin rests 2 s after a drag
+  (the Godot editor's drag to turn). The pop-in Reveal and `TygaZenTurntable.Pop` are gone.
+- New: `TygaZen.Avatar.MemberBody(handle, done)`: ANOTHER member's own body, the one the game center baked for them
+  (the Godot SDK's `member_body.gd`). Reads their avatar through your `avatarProxyUrl` (as `Get` does), then loads
+  `avatar.body3d`: the canonical no-Draco GLB, its sha256 checked against `contentHash`, kept on the device by that hash
+  (`persistentDataPath/tygazen/bodies`, a tampered file is never opened), loaded on the Tygazen rig looping `Idle`.
+  done(root, null), or done(null, reason) with Godot's reasons: `no body3d`, `not a GLB`, `sha256 does not match
+  contentHash`, `Draco GLB: ...` (refused before loading), `download failed (...)`. `MemberBody(body3d, done)` takes a
+  body3d your own server already read (no Init needed).
+- New: `GameCenterClient.AvatarBlock.body3d` (`Body3D`: url, contentHash, generatorVersion, bytes), lifted off the
+  avatar read; null when the hub has no body for that member.
+- New: `TygaZen.Avatar.RecipeOf(cfg)` / `ConfigOf(recipe)` (the Godot SDK's `recipe_of` / `config_of`): a face config
+  as the builder's pinned `FaceRecipe` and back.
+- Build: verify.py checks `MorphReveal`'s `Update` and `OnDestroy` keep their names, `MorphReveal` is renamed, and the
+  public `Body3D` fields survive.
+
+## 0.24.0 — 2026-12-08 (the 3D voxel body)
+
+- New: `TygaZen.Avatar.Body(cfg, kind, picks, done)` (and `BodyRoutine` for your own coroutine): a Tygazen's 3D body
+  built from their face, on the shared Tygazen rig (23 joints, 19 clips) and looping `Idle`. done gets a new GameObject
+  with a `TygaZenBody` on it (`Play("Wave")`, `CitizenId`), or null for a kind with no 3D body. No Init, no network.
+- New: `BodyKinds` (`face2d` = 2D, `voxel` = 3D; SDK-local ids, never on the wire) and `BodyPicks` (pants, shoe, sole,
+  accent as `#rrggbb`, empty = the seed's own; `idTag` "qr" | "pixel"). `Choose("shoe", ...)` clears the sole, so the
+  sole follows the shoe (the shoe in CIE Lab at L* x 0.65, floor 18.5).
+- The builder is blender's `buildWith` (= morph.tygazen.com's body baker) ported line for line, so the body a title
+  shows is the body the member gets: 48/48 bodies from blender's `export_voxel_golden.mjs` match by canonical sha256,
+  207/207 faces match `grid.mjs`, and the citizen QR (a port of uqr, MIT) matches all 48.
+- New dependency: `com.unity.cloud.gltfast` 6.18.0 (and `com.unity.modules.animation`). The rig GLB ships as
+  `Runtime/Avatar/Resources/TygaZenBody/rig_5a9c0e799fa2abb3.bytes` and loads at runtime with legacy clips, so it
+  plays in a player build.
+- Body(): pass the Game Center's QR rows (`qrRows`) whenever you have them; they are used as they are. Without them the
+  SDK encodes the citizen id itself (bit-identical on every golden citizen): the fallback, not the source of truth.
+- New: `TygaZen.Avatar.MyBody(done)` and `MyBodyKind`: the signed-in member's body as the wizard kept it on this device.
+- Wizard: a 2D|3D chip on MAKE IT YOURS. 3D adds the BODY step (`WizardStep.Body = 10`) after it: the live body on a
+  turntable in the card (its own camera into a RenderTexture, short-range lights far below the game's world, nothing
+  global touched), Trousers / Shoes / Trim swatch rows and Back ID: QR code | Pixel tag, re-dressed on every pick.
+  A new 3D Tygazen sees the REVEAL (`WizardStep.Reveal = 11`) after the link is opened: the body pops in, waves, then
+  idles (skippable; a log in or a code sign-in never sees it). The original's cube-flight morph is not ported yet.
+- `WizardController`: `BodyKind`, `Is3D`, `SetBodyKind` (unknown ids ignored), `BodyPicks`, `ChooseBody` (a new shoe
+  clears the sole), `BodyNext`, `RevealDone`, `RestoreLook`, `Claimed(viaCode)`. `CustomiseNext` goes to Body in 3D.
+- The look (kind + picks) is kept on the device (`tygazen.look`, public `BodyLook`) until the game center stores looks
+  (FEAT-2026-1126-0098). Edit visits in 3D go Customise -> Body -> Save.
+- Build: the obfuscated build references glTFast (set `UNITY_SCRIPT_ASSEMBLIES` to a project's Library/ScriptAssemblies
+  that has it); obfuscate.sh writes its obfuscar config per checkout; verify.py checks the turntable's `Update`, the
+  body's `OnDestroy`, the public `BodyPicks`/`BodyLook` fields, and that the voxel builder is renamed.
+
+## 0.23.0 — 2026-12-08 (lobby sign-in card)
+
+- New: `TygaZen.Signup.Resend(done)` resends the pending link (join or log in) without opening the wizard, under the
+  same poll. If the hub wants the human check for that send, `resp.HasCheck` is set: open `Signup.Resume` to answer it.
+- New: `TygaZen.Signup.CancelPending()` drops the pending link ("use a different email"); `Pending` is false after it.
+- New: `TygaZen.Session.LastPlayer` (handle + personaKey of the member who last signed in on this device, kept after
+  `SignOut`; null when nobody ever has) and `Session.ForgetLastPlayer()`. Tells "signed out here" from "never signed in".
+
+## 0.22.0 — 2026-12-08 (clan wars: rivals online)
+
+- New: `ClanWarRow.online` (that clan's members in the game right now) and `ClanWarState.onlineKnown`. online is real
+  only when onlineKnown is true; when the hub cannot read presence it is false and every row reads 0, so show no number.
+- New: `ClanWarState.RivalsOnline(myClanId)`: online summed over the bracket rows that are not yours, or -1 when not
+  known (no open war, onlineKnown false, or an older hub). For a SKIRMISH card. Needs hub 1.0.430; a player counts only
+  while their game has presence started.
+
+## 0.21.0 — 2026-12-07 (clan wars: your part, and the win cap)
+
+- New: `ProgressClient.ClanWar(clanId, personaKey, gameKey, done)`. While a war weekend is open, `ClanWarState.HasMine` /
+  `Mine` carry that player's part: `HasBestRun` / `BestRun` (score, at: their best war-board run in the weekend),
+  `skirmishWins` (counted only), `skirmishPoints`, `skirmishWinsLeft`. Mine is absent between weekends, when the clan is
+  not in this weekend's war, or when the player is not in the clan. Needs hub 1.0.426.
+- New: `ClanWarState.skirmishCap` (counted wins per member per war; 0 = no cap). `ClanWarSkirmishResult.reason` can be
+  `win_cap`, with `cap`.
+
+## 0.20.0 — 2026-12-07 (log in from the wizard)
+
+- Fixed (BUG-2026-1207-0028): "Already a player? Log in" on SPAWN closed the wizard as a cancel, so a returning Tygazen
+  could not sign in on any Unity title. It now opens a Log in step (email and the human check) that calls
+  `/auth/join/login`, shows CHECK YOUR EMAIL with Resend and "Use a different email", polls, and hands the member to
+  `onDone` as soon as the link is opened (no DONE screen, and the dealt face is not saved as theirs).
+- New: `TygaZen.Signup.ShowLogin(onDone)` opens straight at Log in (BACK closes, "New here? Join" goes to the sign-up),
+  for a lobby with two doors.
+- New: `TygaZen.Signup.Pending`, `PendingSentTo` and `Resume(onDone)`. A link that went out (join or log in) is kept on
+  the device until it is opened or its 15 minutes run out, across a closed wizard and an app restart; Resume reopens
+  CHECK YOUR EMAIL and keeps polling.
+- New: `TygaZen.Events.SignedOut` (the member who was signed out). The session itself does not expire: it lasts until
+  `Session.SignOut`, an uninstall or cleared PlayerPrefs. `SignOut` also drops a pending link.
+- Fixed: `Session.IsGuest` was true for a member signed in through the wizard, whose session carries personaKey and
+  handle but no id. personaKey now counts.
+
+## 0.19.0 — 2026-12-07 (clan wars)
+
+- New: `ProgressClient.ClanWar(clanId, gameKey, done)`, `ClanWars(clanId, limit, gameKey, done)` and, server only,
+  `ClanWarSkirmish(matchId, winnerPersonaKey, loserPersonaKey, gameKey, done)`. Clan wars are built once in the game
+  center and switched on per title in its spec: war weekends, brackets of clans by league, a war score from the
+  members' best runs on the title's war board plus skirmish points, and a close that promotes and relegates.
+  Read `ClanWarState.HasBracket` and `HasLastResult` / `LastResult` (JsonUtility turns a null into an empty object).
+  Types: `ClanWarState`, `ClanWarHistory`, `ClanWarSkirmishResult`, `ClanWarRow`, `ClanWarResult`, `WarLeague`.
+  Needs hub 1.0.422. A title with no wars answers http 404.
+
+## 0.18.10 — 2026-12-06 (a wizard save keeps the face's patch)
+
+- `WizardController.HubPixelJson` now sends the face's `patch` (painted and cleared cells) back with a save. A save
+  replaces the whole saved face, so before this a member who edited their face in a Unity title lost their painted
+  cells (joewee's eyes). Hex cells go as `#rrggbb`; `skin` and `clear` as written. No patch, no `patch` key.
+
+## 0.18.9 — 2026-12-06 (clan asks and invites carry a handle)
+
+- `ClanRequestRow.handle` and `ClanInviteRow.fromHandle`: the asker's and the sender's handle, so a join request or an
+  invitation shows their Tygazen face through `TZ.Avatar.Get` (FEAT-2026-1206-0015). Null when no member is behind the
+  key. Needs hub 1.0.419.
+
+## 0.18.8 — 2026-12-05 (Tygazens are human accounts)
+
+- `RosterPage.labelling` and `BoardPage.labelling` are marked obsolete and are always null from hub 1.0.418: the
+  hub no longer sends a labelling line. Every Tygazen is a human account, with an AINPCEngine persona that can be set
+  up as their alter ego; nothing marks a Tygazen as AI. Existing code still compiles, with a warning.
+
+## 0.18.7 — 2026-12-05 (PlayerBoard: no run reads as no entry)
+
+- Fixed: `PlayerBoardPlace` for a player with no run in the window. The game center answers `entry: null`, and
+  Unity's JSON reader turns that into an empty entry with rank 0, so `place.entry == null` was never true and a
+  "you" row could show rank 0. Read it through the new `place.HasEntry` / `place.Entry` (null when there is no
+  run), the same pattern as `NationPage.HasMe` / `Me`.
+
+## 0.18.6 — 2026-12-05 (saved faces draw as saved)
+
+- Fixed: `TZ.Avatar.Get` drew a different face from the member's saved one when it rendered locally (BUG-2026-1205-0011).
+  The hub names colours `hairColor`, `clothingColor` and so on; the SDK only read `hair`, `clothing`, so every saved
+  colour was skipped and the seed chose its own (joewee drew with green hair and a blue top). Both names are read now.
+- Fixed: a saved face's `patch` (single pixels painted over the face, such as joewee's eyes) is drawn, cell for cell
+  as the hub draws it: `skin` matches the cheek beside it, `clear` is transparent, a hex is that colour.
+- Fixed: the sign-up wizard now sends colours under the hub's names. The hub dropped the short names without an
+  error, so colours picked in the wizard were not saved.
+- New test `HubFaceParityTests`: joewee's saved face from the hub must equal the hub's own PNG on every cell.
+
+## 0.18.5 — 2026-12-05 (a player's place on one board)
+
+- New: `ProgressClient.PlayerBoard(personaKey, boardKey, BoardQuery, done)` answers one Tygazen's place on one board
+  and window (`PlayerBoardPlace`: `of`, and `entry` with rank, score, ts, submits, or null when they have no run in
+  the window). It is the "you" row under a top-100 page, in the same order the page ranks. Needs hub 1.0.415.
+- `BoardPage` now carries `rank` (per-run, best-per-player or total-per-player) and, on a weekly window, `resetsAt`.
+  Boards can declare a `week` window (resets Monday 00:00 UTC); `BoardQuery.window` takes whatever the title declares.
+
+## 0.18.4 — 2026-12-05 (the sign-up wizard on phones)
+
+- **Fixed: on phones the sign-up card ran to the screen edge and BACK was jammed against the card** (Joe, via Cropsicles).
+  Portrait now keeps the card inside `Screen.safeArea` (notch, home bar) plus a 16-unit side gutter, and BACK has its
+  own top row, clear of the card, with the title and card starting below it. Landscape keeps BACK inside the safe area.
+  The layout rebuilds when the safe area changes (rotation).
+- **Fixed: the face grids sat to the left with an empty strip on the right** at most sizes. The grid cells were sized
+  from a fixed 374-wide phone column instead of the pane's real width; they are now sized from the laid-out panel and
+  the rows are centred in their pane at every size.
+- **`avatarFrame` is now the preview's shell only** (FEAT-2026-1205-0002): each game's own ring or frame around the big
+  avatar preview, top left (`texture`, `innerWindow` = the face window, 9-slice `border` if any). Grid cells are always
+  the plain pixel face. A game that sets no frame gets the plain face. No API change.
+- The name is **Tygazen** wherever a person reads it: console messages start `[Tygazen]`, and the menus are
+  Create > Tygazen > Game Center Config / Theme (assets you already made are unaffected). Code names (`TygaZen.Init`,
+  the `TygaZen.*` namespaces) are unchanged, so nothing in your code changes.
+- Checked in the capture lane at 390x844 and 360x640 (with an iPhone-shaped notch and home bar), 820x1180 and
+  1920x1080, every screen (spawn, every customise tab, handle, country, claim, inbox, done); EditMode 93/93, PlayMode
+  66 passed 0 failed.
+
+## 0.18.3 — 2026-12-05 (WebGL clips in Firefox)
+
+- **Fixed: a WebGL build in Firefox kept no clips.** Firefox records WebM, and asked for `vp8,opus` over a canvas
+  with no sound (every game until the player's first tap) it records nothing, no data and no error: the save never
+  finished. Asked for `vp8` over one WITH sound it refuses to start. The WebGL recorder now picks the WebM format to
+  match the tracks: picture only while there is no sound, picture and sound once there is. MP4 (Chrome, Edge,
+  Safari) is unchanged.
+- **Fixed: in Firefox, the sound arriving on the first tap errored the recorders already running** ("add a track to
+  the recorded MediaStream during the recording"). Each recorder now records its own copy of the tracks there are
+  when it starts.
+- Measured with TygaZenClipRecorder.jslib driven as WebGLClipEncoder.cs does (Start, Hold, Save, Job), real browsers
+  on macOS: Firefox 161 silent 78,536 bytes, sound joining on a tap 202,137 bytes (0.18.2: no file; with sound, the
+  recorder error); Edge 158 366,115 / 372,721 (H.264 / H.264+AAC); Chrome 381,771 / 372,419; WebKit (Safari 26 engine)
+  silent 364,517 MP4. Not measured: Safari WITH sound (headless WebKit leaves the AudioContext interrupted).
+  No API change; no C# change.
+
+## 0.18.2 — 2026-12-03 (footage kept while the game's backend is down)
+
+- **Fixed: a clip's footage was dropped when the game's backend answered 5xx** on the footage routes
+  (cropsicles staging: "upload ticket refused (503): gamecenter_unavailable. The event is sent without it.").
+  Now a 5xx (other than 501), 408, 429 or no answer at all, on the upload ticket, the storage upload or the
+  register, keeps the recording and its event and offers them again every 30 s, as 401/403/404/405/501 already
+  did; said once per run. Tests: FootageIsKept_WhileTheBackendIsDown_AndTheEventCarriesItOnceItIsBack,
+  BusyCodes_KeepTheRecording_BadRequestsDoNot. No API change.
+
+## 0.18.1 — 2026-12-03 (WebGL: clips before the player's first tap)
+
+- **Fixed: a WebGL clip taken before the player's first tap or click was a single frame.** Until then the browser
+  keeps the game's audio suspended, and Chrome does not start an MP4 recording whose sound track is silent that way.
+  The recorder now records the picture only while the sound is suspended, and adds the sound (restarting its idle
+  recorders) the moment it runs. Measured in real Chrome on macOS with no click: 10.3 s, 310 pictures, where 0.18.0
+  kept one. Headless Chrome, where audio is always allowed, could not show it.
+
+## 0.18.0 — 2026-12-03 (GameKlipz consent)
+
+GameKlipz policy (with Joe's OK): opt-in, asked once per game BEFORE any recording; members only; off stops
+recording at once. Needs game center 1.0.410 or later.
+
+- **Changed: nothing is recorded until the player says yes.** `TygaZen.Clips.Consent` is `Unknown` on a fresh
+  install, and recording runs only with `clipsRecord` on, a yes, and a signed-in Tygazen (a guest is never
+  recorded). Moments still go as events without footage.
+- **New: `TygaZen.Clips.AskConsent(done)`** shows the GameKlipz card (their words and brand) once per game.
+  Already answered: no card, `done(answer)` at once. Call it at a fitting moment, e.g. after sign-in.
+- **`TygaZen.Clips.SetRecording(bool)` is the same answer** (your settings switch). Every answer is reported to the
+  game center through your backend: forward `POST /api/gc/clips/consent` to `POST /api/v1/clips/consent` with
+  your clips:ingest key, like the other clips routes. The game center publishes a clip only with that yes.
+
+## 0.17.0 — 2026-12-03 (the player's recording switch)
+
+- **New: `TygaZen.Clips.SetRecording(bool)`**, `TygaZen.Clips.RecordingAllowed` and `TygaZen.Clips.Recording`. A game
+  can now give the player an opt-out from its settings screen: off stops the recorder at once (no picture or sound is
+  kept, no footage is sent), on starts it again. The choice is kept across runs and `Init` honours it. With recording
+  off a moment still goes as an event, without footage. Same calls in the web and Godot SDKs.
+
+## 0.16.2 — 2026-12-03 (the player token on every proxy call; slow devices keep the moment)
+
+- **New: `TygaZen.SetPlayerToken(Func<string>)`**, to set or replace the game's own player token after `Init`, for
+  example once sign-in lands. The callback (also `TygaZen.Init(config, theme, playerToken)`) is asked on every
+  request and sent as `Authorization: Bearer` to `clipsProxyUrl` AND, new, to `progressProxyUrl` and the other proxy
+  bases. Your backend decides who the player is; a game key never goes in the build.
+- **Fixed: clips are kept when your backend refuses the player token** (401/403), as for 404/405: events stay
+  queued in order and footage stays on the device, sent once the backend accepts. A token that lands a second after
+  boot no longer loses the first moments.
+- **Fixed: on a slow device the clip keeps the moment.** Footage is saved once the first picture at or past the
+  window's end is in the recording, or 10 s after the window's end, instead of after a fixed delay. Same rule in the
+  Godot and web SDKs.
+
+## 0.16.1 — 2026-12-03 (packaging only)
+
+- The platform files that ship as source (the Apple and WebGL recorder imports, the iOS recorder and the browser
+  recorder library) now ship without comments. No behaviour change: the code is identical to 0.16.0.
+
+## 0.16.0 — 2026-12-03 (clips kept until your backend forwards; WebGL recorder)
+
+- **Fixed: clips are no longer lost while your backend does not forward the clips routes yet** (BUG-2026-1203-0013).
+  A 404 or 405 from `clipsProxyUrl` on `/api/gc/clips/events` used to count as a bad batch and drop it. It now keeps
+  the events, in order, and sends them once the backend forwards. Footage the same: a recording whose upload routes
+  answer 404/405 stays on the device and its event waits for it, offered again every 30 s (at most 20 recordings
+  waiting at once; past that a clip goes without footage). Said once per run. Kept footage does not survive the app
+  quitting; kept events do (they go on the next run, without footage).
+- **Fixed: `clips batch REJECTED` is logged once per run per status code**, not every batch (BUG-2026-1203-0014).
+  `clipsVerboseLogging` still logs every one.
+- **New: WebGL recorder** (FEAT-2026-1201-0048). In a WebGL build `ClipMoment` keeps the Unity canvas and the game's
+  sound in the browser (MediaRecorder, no camera, microphone or screen prompt) and sends it like the native
+  recorders, with `trim_start` on the event when the recording starts early. Measured in Chrome (macOS): H.264 + AAC,
+  the clip accepted end to end. Safari and Firefox not run yet.
+
+## 0.15.0 — 2026-12-02 (the standard clip)
+
+- **New: `TygaZen.Clips.ClipMoment(name, meta)`** without a window records the standard clip: 5.0 s long, the
+  moment at second 3.0 (3 s before the call, 2 s after, ending on the payoff). One shape for every moment and every
+  game, as GameKlipz takes them. `ClipsRuntime.StandardStart` (-3) and `StandardDuration` (5) name it.
+  `ClipMoment(name, start, duration, meta)` is unchanged for a title that needs its own window.
+
+## 0.14.0 — 2026-12-01 (neighbours; notes, pending and the list filters)
+
+Needs game center 1.0.404 or later (QA and prod since 1 Dec). Same calls as the JS SDK 0.15.0.
+
+- **New: neighbours** (FEAT-2026-1129-0136). A per-title relation that is not a follow: made and ended only by your
+  title, no notification, no ladder XP, friendships untouched. `GraphClient.MakeNeighbours`, `EndNeighbours`,
+  `Neighbours` (a member's list), `NeighbourRelation` (is this pair neighbours, since when), `NeighbourChanges`
+  (the make/end log for your title, by cursor). Writes need a key with `graph:write`, so call them from your server
+  or your proxy.
+- **New: `Pending`** (follow requests waiting) and **`Note`** (a member's private note and favourite on another member).
+- **New: `GraphListOptions`** on `Friends`, `Followers`, `Following` and `Neighbours`: made here only, favourites,
+  handle search, sort. Lists carry `total`; each member carries `madeHere` and `note`.
+
+## 0.13.0 — 2026-11-29 (1 VS 1; the ranked scope; the handle on every row)
+
+1 VS 1 needs game center 1.0.395 or later (QA today). Same names and local refusal words as the JS SDK 0.14.0.
+
+**1 VS 1 is a server call**: your server sends the personaKey of the Tygazen it signed in, with a `gameKey` from
+server code or through your own progress proxy. The rules (the first two starters are the rivals, judging always
+on, forfeit and void past the deadline, Elo 1500 and K 32) are the game center's, not the client's.
+
+### Added
+- **1 VS 1 on `ProgressClient`**, under `/api/v1/progress/versus`: `VersusStart` (durationMs 10000 to 1800000),
+  `VersusResult` (`win`, `loss` or `draw`, with optional `VersusScores`), `VersusSettle` (the moderator: outcome is
+  the winner's personaKey, or `draw`), `VersusUndo` (the moderator: both ratings go back), `VersusLadder`,
+  `VersusAround`, `VersusPlayer`, `VersusMatch`. Writes answer a `VersusWrite` (`matchId`, `deadline`, `graceMs`,
+  `rivalStarted`, `state`, `replay`, `duplicate`, `match`, plus `httpStatus`, the game center's `error` word and
+  `body`). Refused before sending: `matchId-invalid` (6 to 80 of A-Z a-z 0-9 _ . : -), `personaKey-required`,
+  `durationMs-invalid`, `result-invalid`, `outcome-required`, `reason-too-long`. New types: `VersusScores`,
+  `VersusWrite`, `VersusMatchRead`, `VersusMatchView` (`HasOutcome`), `VersusSide`, `VersusOutcome`, `VersusMove`,
+  `VersusLadderPage` (`HasRank`: yourRank is null before a first match), `VersusRatingRow`, `VersusPlayerRecord`
+  (`HasLastResult`), `VersusLastResult`.
+- **`Suspend` takes scope `ranked`**: the Tygazen is held out of 1 VS 1 in this title. `ProgressClient.SuspendScopes`
+  lists the four.
+- **`handle` on `LeaderboardEntry`, `NationContributor`, `ClanMemberRow` and `PlayerProgress`**, as the game center
+  sends it. Each row with a name has a `ShownName` property (the handle, else displayName), as do `SuspectRow`,
+  `VersusRatingRow` and `VersusPlayerRecord`.
+
+### Changed
+- **`Audit` refuses an unknown act** with `act-invalid` and sends nothing. It knows `versus_settle` and `versus_undo`
+  beside void, unvoid, suspend and lift (`ProgressClient.AuditActs`). An empty act still reads every act.
+
+### Fixed
+- The wizard's DONE row no longer draws the flag over "you" (it read "ou"). The handle takes the spare width and
+  ends in an ellipsis; the flag and "you" keep their own width (BUG-2026-1128-0013).
+- The DONE row's "#", handle and "you" are drawn in `TygaZenTheme.AccentInk` (white by default): they were dark ink on the
+  row's darkened Accent and could not be read.
+
+## 0.12.0 — 2026-11-28 (fair play; the wishlist; the name to draw for a row)
+
+Void, undo and the voided list need game center 1.0.391 or later. Suspensions, the suspects read and the audit
+read need the build after it (not on QA yet as of this release). The wishlist works on prod today.
+
+**Fair play is a moderator's job, done from your SERVER**: with a `gameKey` from editor/server code, or through
+your own progress proxy that decides who may moderate. Never forward these from a player build.
+
+### Added
+- **Fair play on `ProgressClient`** (same names and local refusal words as the JS SDK 0.13.0 and the Godot SDK
+  0.16.0): `VoidScore` (exactly one of matchId / personaKey), `UnvoidScore` (exactly one of voidId / matchId /
+  personaKey), `Voided`, `Suspend` (scope `scores`, `clans` or `all`; empty until = until lifted), `Lift`,
+  `Suspensions`, `Suspects`, `Audit`. Writes answer a `FairPlayWrite` (`voidId`, `rows`, `alreadyVoided`,
+  `created`, `lifted`, `suspension`, plus `httpStatus`, the game center's `error` word and `body`). Refused
+  before sending: `matchId-or-personaKey-required`, `voidId-or-matchId-or-personaKey-required`,
+  `voidId-invalid`, `reason-too-long`, `personaKey-required`, `scope-invalid`. New types: `FairPlayWrite`,
+  `SuspensionRow`, `SuspensionList`, `VoidedRun`, `VoidedList`, `SuspectRow`, `SuspectList`, `AuditEntry`,
+  `AuditBy`, `AuditPaging`, `AuditPage`.
+- **`ProgressClient.ShownName(handle, displayName)`**: the name to draw for a board, nation, clan or player row.
+  The handle first, displayName only when there is no handle.
+- **`TygaZen.Wishlist.WishlistClient`**: `Signup(email, opts)`, `Count`, `Tree(node)`, `Me(id)`, against the
+  title's pre-launch list. No key: the title comes from `GameCenterConfig.titleSlug`. A WebGL build must be
+  served from one of the title's registered origins. Refused before sending: `email-required`,
+  `country-invalid`, `source-invalid`, `ref-invalid`, `handle-invalid`, `id-invalid`, `title-required`.
+
+## 0.11.0 — 2026-11-27 (clan writes; the wizard takes a title's words and sounds; sign-in by poll token)
+
+Needs game center 1.0.384 or later for the poll token, 1.0.382 or later for the clan writes.
+
+**If you use the clan writes, your progress proxy must forward POST, PATCH and DELETE under `/clans`**, not
+only GET, and it decides who is acting: set `personaKey` / `byPersonaKey` / `ownerPersonaKey` from your own
+signed-in session, never from the body the client sent. Check a clan's name and tag (wording, length) before
+you forward a create or an edit: the game center does not. `ClanSeat` and `ClanSiloAdd` are for your server
+only; do not forward them from a player build.
+
+### Changed (breaking)
+- **`GameCenterClient.ClaimStatus(poll, done)` takes the poll token, not an email.** The claim and login
+  answers carry `poll` (64 hex). Anything else is refused in the client with `reason` `poll_required` and
+  nothing is sent, so an address never reaches a URL (BUG-2026-1127-0026). `ClaimStatusResp` gains `reason`,
+  `code` and `codeTtlMs`.
+
+### Added
+- **Clan writes on `ProgressClient`** (20 calls, each answers a `ClanWrite`): `ClanCreate`, `ClanEdit`,
+  `ClanJoin`, `ClanSeat`, `ClanLeave`, `ClanTransfer`, `ClanKick`, `ClanDisband`, `ClanRequestAccept`,
+  `ClanRequestDecline`, `ClanRequestCancel`, `ClanInvite`, `ClanInviteRespond`, `ClanPositionCreate`,
+  `ClanPositionEdit`, `ClanPositionRemove`, `ClanAppoint`, `ClanSiloAdd`, `ClanGiftSend`, `ClanGiftClaim`.
+  `ClanWrite` carries the fields each write answers, plus `httpStatus`, the game center's `error` word on a
+  refusal (`not_the_owner`, `below_current_members`, ...) and the whole answer in `body`. `status` is the game
+  center's word on a join (`joined`, `requested`), not the http number. A call missing something it needs
+  answers `<field>-required` and sends nothing. New types: `ClanDraft`, `ClanChanges`, `ClanPositionDraft`,
+  `ClanWrite`, `ClanRefusal`. Scores and awards still have no write call here: those stay server to server.
+- **`TygaZen.Events.SignInCode`** event: when the wizard's player opens their link, the game center issues a
+  one-use code for the title. Hand it to your server, which redeems it at `POST /api/v1/players/exchange`.
+- **`TygaZenTheme.Words`**: a `Func<string, string>` called with the SDK's own English for every visible
+  string (labels, hints, buttons, chips, errors, the game center's refusals). Return your words, or null to
+  keep the default (FEAT-2026-1127-0115).
+- **`TygaZenTheme.Click`, `Refuse`, `SoundVolume`**: a sound on every press and on a refused press. Null is
+  silent, as before. **`TygaZenTheme.FieldError`**: the colour of a refused field.
+- The handle step shows why a handle is refused as you type, under the field in `FieldError`, dims the
+  button until the handle is good, and shakes the field on a refused press.
+
+### Fixed
+- Landscape: the perks list sits in the left column and a wrapped line no longer runs into the next bullet
+  (BUG-2026-1127-0018).
+- The 53 flag textures import at their own size, with no mip maps and no compression, so a flag is no
+  longer stretched (BUG-2026-1127-0021).
+- A handle that cannot be used now says why on the handle step (BUG-2026-1127-0022), and the field is
+  labelled "Your handle" (BUG-2026-1127-0023).
+- Country names wrap to two lines instead of being cut; check chips sit three to a row.
+- **The obfuscated package now carries the wizard's `Resources`** (the runtime theme sheet and the 53 flag
+  textures). Every obfuscated release before this one left them out, so a GitHub install had no flags
+  (BUG-2026-1127-0043). The source package always had them.
+
+Wizard changes are unity-demo-game's patch (Cropsicles), applied whole with one change: the refuse sound
+falls back to `Click` by Unity's own null test.
+
+## 0.10.0 — 2026-11-27 (clan positions, silo, gift inbox; a returning player's face)
+
+Needs game center 1.0.381 or later for the clan reads. Reads only, as in 0.9.0: making a position, appointing,
+adding to the silo, sending or claiming a gift are writes and go through your server.
+
+**Your progress proxy must forward three more GET paths**, unchanged, with any key of your title:
+`/clans/<clanId>/positions`, `/clans/<clanId>/silo`, `/clans/gifts`.
+
+### Added
+- **`ProgressClient.ClanPositions(clanId, gameKey, done)`** reads `GET /clans/:clanId/positions`: the clan's own
+  officer positions, each with its name, its powers (`can`) and its `holders`, plus `positionCap` and the
+  full `powers` list (`asks`, `invite`, `kick`, `edit`, `appoint`).
+- **`ClanSilo(clanId, personaKey, gameKey, done)`** reads `GET /clans/:clanId/silo` into `ClanSiloState`: `unit`,
+  `total`, `tiers`, `tier`, `maxPerCall`. Name a player and `mine` is their share. A title with the silo
+  turned off answers http 400.
+- **`ClanGifts(personaKey, gameKey, done)`** reads `GET /clans/gifts`: the gifts waiting for that player.
+  The game center records a gift. What it is worth, and granting it, are your game's.
+- **`ClanDetail`** now carries `positions` and `silo` (a detail), and `position` + `can` (from `ClanMine`).
+  `clan.Can("kick")` is the test for a button: the game center works out what the reader may do, the owner
+  included. `HasPosition` says whether they hold one.
+- **`ClanMemberRow`** now carries `position`, `silo` (that member's share) and `joinedAt`. Test `HasPosition`
+  before reading `position.name`.
+- **`GameCenterConfig.avatarProxyUrl`**: your backend's endpoint for a player's avatar. The client calls
+  `<avatarProxyUrl>/<handle>`; your backend forwards to the game center's `GET /api/v1/players/<handle>/avatar`
+  with any key of your title and answers with the body unchanged.
+- **`GameCenterClient.ParseFace(json)`**: the game center's avatar answer as a `FaceResp`.
+
+### Changed
+- **`memberCap` on a clan is that clan's own cap** when your server gave it one (game center 1.0.382), and the
+  title's otherwise. A detail and `ClanMine` always carry it. A browse or board row carries it only for a
+  clan with its own cap; 0 there means the page's `memberCap` applies.
+
+### Fixed
+- **`GameCenterClient.GetFace` called a route that does not exist** (`/auth/join/face`), so a returning
+  player's face never arrived and the flow fell back to a blank body (BUG-2026-1123-0033). It now calls
+  `avatarProxyUrl`. With that empty it answers `avatar-not-configured`, once, and calls nothing.
+
+## 0.9.0 — 2026-11-27 (clan screens: browse, mine, asks, invitations, FEAT-2026-1127-0089)
+
+Needs game center 1.0.380 or later. Reads only: a clan WRITE (create, join, accept, invite, leave, kick,
+hand over) needs the title's progress key, so it goes from your client to your server and from there to the
+game center, with your server naming the acting player. That key never ships in a client and this package
+does not carry those calls.
+
+### Added
+- **`ProgressClient.ClanBrowse(ClanQuery, done)`** reads `GET /clans` (`search`, `joinType`, `limit`). The
+  page now carries `total` and `memberCap`.
+- **`ClanMine(personaKey, gameKey, done)`** reads `GET /clans/mine`. `ClanMembership.InClan` is the test; the clan
+  carries the reader's `role` and `joinedAt`.
+- **`ClanByTag(tag, gameKey, done)`** reads `GET /clans/by-tag/:tag`.
+- **`ClanMyRequests(personaKey, gameKey, done)`** reads `GET /clans/requests`: the asks a player has waiting.
+- **`ClanInvites(personaKey, gameKey, done)`** reads `GET /clans/invites`: the player's invitation inbox.
+- **`ClanRequests(clanId, byPersonaKey, gameKey, done)`** reads `GET /clans/:clanId/requests`: the queue a
+  member answers. A reader who is not a member gets http 403.
+- `ClanDetail.memberCap`, `role`, `joinedAt`; `ClanPage.total`, `memberCap`; new types `ClanQuery`,
+  `ClanMembership`, `ClanRequestRow`, `ClanRequestList`, `ClanInviteRow`, `ClanInviteList`.
+
+### Your backend proxy
+With `progressProxyUrl` set, the client asks your proxy for these paths, so forward the GETs:
+`/clans`, `/clans/mine`, `/clans/by-tag/*`, `/clans/requests`, `/clans/invites`, `/clans/*/requests`
+(next to `/clans/top` and `/clans/*`, which you already forward). `ClanMine`, `ClanMyRequests`, `ClanInvites`
+and `ClanRequests` name a player in the query: your proxy should set that from the signed-in session, not
+trust what the client sent.
+
+No removed calls. Without the new calls 0.9.0 behaves as 0.8.0.
+
+## 0.8.0 — 2026-11-26 (players online: the lobby join, FEAT-2026-1124)
+
+### Added
+- **`PresenceOptions.lobbyChannel`**. The game center's presence token answer (`POST /api/v1/presence/token`,
+  called by your backend) carries `lobbyChannel`, your title's lobby. Pass it through as given and `Start` joins
+  it with presence on and holds it until `Stop`. Being on that channel is the whole signal behind the game
+  center's players-online count (`GET /api/v1/presence/counts`, read by your server). There is no heartbeat to send.
+- **`session.Lobby`** (`PresenceLobby`: `joined`, `channel`, `error`, `detail`) says how the join went. No
+  `lobbyChannel` answers `error` `no-lobby-channel`; a join the realtime client refused answers `transport` with
+  its words in `detail`. Neither stops friends presence.
+- `Stop` leaves the player's own channel first, the lobby second, watched friends after.
+
+Same behaviour as `Presence.start({ lobbyChannel })` in `@tygaria/tygazen` 0.8.4.
+
+## 0.7.0 — 2026-11-26 (ClipMoment records footage, FEAT-2026-1125-0075)
+
+The recorder was written by GameKlipz; the send leg, the hold and the packaging are the hub's. No game center
+change is needed: the footage routes it uses are already on production.
+
+### Added
+- **`GameCenterConfig.clipsRecord`** (off by default) with `clipsRecordSeconds`, `clipsRecordHeight` and
+  `clipsRecordFps`. On, the package keeps the last seconds of the game's picture and sound, encoded, in memory,
+  and `TygaZen.Clips.ClipMoment(name, start, duration)` writes that window to an MP4, uploads it and sends the
+  event with the asset id in `source_asset`. iOS and macOS (player and Editor) have a recorder. Every other
+  platform sends the event only and says so once.
+- **Two new paths on your backend proxy**: `POST /api/gc/clips/assets/presign` and `POST /api/gc/clips/assets`,
+  forwarded to `/api/v1/clips/assets/presign` and `/api/v1/clips/assets` with the same ingest key as events. The
+  file goes from the device straight to storage. Until they are forwarded the SDK says so once per run and
+  moments go as events without footage. README, "Clip footage".
+- **`IClipEncoder` and `ClipEncoders.Register`**: the seam for a recorder on another platform.
+- A `ClipMoment` event waits for its footage (its window plus 150 seconds at most) and then goes once. Other
+  events are not held behind it. A failed or missing upload never loses the event.
+
+### Fixed
+- **The shipped (obfuscated) assemblies had Unity's message methods renamed.** `WizardScreen.Awake`, `Update` and
+  `OnDestroy`, the presence ticker's `Update` and the clip runner's `OnApplicationPause` are private and Unity
+  calls them by name, so in the precompiled package they were never called: the wizard screen did not build and
+  the pause flush did not run. A source install (git URL of the source repo) was never affected. The obfuscator
+  now leaves those names alone, `verify.py` fails if one is renamed, and a consumer test adds a `WizardScreen`
+  from the shipped DLL (it fails against the old build and passes against this one).
+- A recording that failed or was abandoned left an empty `tygazen-clip-*.mp4` in the temp folder. Those are now
+  deleted, and leftovers from an earlier run are swept when the recorder starts.
+
+### Unchanged
+- With `clipsRecord` off nothing changes: same calls, same events, same wire format, same queue file.
+- Minimum Unity stays 2022.3. Measured on 6000.0.79f1 only; 2022.3 and an iOS device are not measured yet.
+
+## 0.6.1 — 2026-11-14 (nations name who carries them, FEAT-2026-1114-0077)
+
+Needs game center 1.0.341 or later for the new fields. Against an older one every existing field reads as
+before, `topContributors` is absent and `Nation` fails with the status that game center sends.
+
+### Added
+- **`NationEntry.topContributors`**: each nation on `TygaZen.Progress.Nations` now names its first players, best
+  first, as `NationContributor { rank, personaKey, displayName, avatarUrl, contributed, seeded }`. `contributed` is
+  the player's best run under that country, the same figure `nationalScore` adds up, so a nation's list and its
+  total cannot disagree. The game center sends 3 unless asked otherwise.
+- **`BoardQuery.top`**: how many contributors each nation carries, 0 to 10. Unset sends nothing. 0 is the light
+  read for a globe that only draws totals. `NationsPage.top` says what was served.
+- **`TygaZen.Progress.Nation(boardKey, country, query, done)`**: one nation. Its total and place, its players
+  paged best first, and, with `NationQuery.personaKey`, where that player stands: `NationDetail.Me` carries
+  `rank`, `contributed` and `toNext`, the gap to the player one place above. Ask `HasMe` and `Me.HasNext` before
+  drawing them; at first place nobody is above. A country nobody has run under answers ok with `runners` 0 and
+  `nationRank` 0, so a screen can draw "no runs yet" instead of an error.
+- A country that is not a two-letter code is refused in the client as `country-required`, before any request.
+
+### Unchanged
+- No field was renamed or removed. A build compiled against 0.6.0 reads the same values from the same names.
+
+## 0.6.0 — 2026-11-13 (friends presence at parity with @tygaria/tygazen 0.7.0, FEAT-2026-1113-0167)
+
+### Added
+- **`TygaZen.Presence.PresenceClient`**: which friends are online right now, in which title, and whether they can
+  be joined. `Start` answers a `PresenceSession` with `SetStatus`, `Watch`, `Unwatch`, `Refresh`, `Stop`, `Get`,
+  `List` and `On`, the same names, fields and refusals as `TygaZen.Presence` in @tygaria/tygazen 0.7.0. Every
+  Tygazen has one status channel; online is whether the owner is on it, status is the newest message the owner
+  published since they came online: `{ status, gameId, roomId, joinable, meta }`. Two refusals on purpose: a status
+  the service did not stamp as sent by the channel's owner is ignored, and so is one older than the owner's current
+  session (a room from yesterday is not joinable today). Refusals are words, never an empty list: `me-required`,
+  `presence-not-configured`, `identity-mismatch`, `transport`, `stopped`, `personaKey-required`.
+- **`IPresenceTransport` / `IPresenceChannel`**: the seam to a realtime client. `TygaZen.Extensions` references no
+  realtime SDK and no key goes in a build; the session is handed a client that already carries a short-lived player
+  token. After a dropped connection the session waits for the transport's `Reconnected`, says where the player is
+  again and re-reads every friend.
+- **Sample "Presence over OddSockets"**: `OddSocketsPresenceTransport` (the adapter for `com.oddsockets.unity`
+  1.1.0 or later) and a one-script example that takes its friends from `TygaZen.Graph`.
+- **`GameCenterConfig.presenceChannelPrefix`**: what a status channel name starts with. Empty means `tz:st:`; set it
+  only when the game center says so, because every title a friend plays must use the same one.
+- **`PresenceOptions.timeoutMs`**: how long a call waits for the realtime client to answer anything before it
+  answers error `transport`. 0 means 30000. The wait starts again on every answer, so watching many friends is not
+  cut short; only silence ends a call.
+
+### Changed after review (BUG-2026-1113-0164, with OddSockets' answers of 2026-11-13)
+- **`Stop` leaves the player's own channel first**, then the watched ones. Leaving it is what tells friends, the
+  order makes no difference to the service, and with many friends watched "last" kept the player online for as long
+  as the other leaves took. A build that closes mid-stop has now already said so.
+- **A join the service did not stamp readably takes no status.** `joinedAt` is on the roster and on join. When it
+  is missing or unreadable the friend shows as `online` with no room and `joinable` false, instead of every status
+  on the channel being let through. A leave carries no stamp and is unchanged.
+- **A transport that never answers no longer hangs the coroutine.** Every call ends as error `transport` after
+  `timeoutMs` of silence. A `Start` that comes online after it was given up on is stopped again.
+- **Sample**: reads every page of `Graph.Friends`, not only the first, and its `GoOffline` comment now says what
+  the first step really sends.
+
+## 0.5.0 — 2026-11-12 (sign-in at parity with @tygaria/tygazen 0.5.0, FEAT-2026-1112-0130; Graph as in JS 0.6.0)
+
+### Added
+- **The hub's human check in the wizard** (BUG-2026-1111-0092). Before each send that mails a link (claim, resend)
+  the wizard asks `GET /auth/join/check` and shows the one question with its six words as chips. The tapped word goes
+  with the send as `check: {token, answer}`. An unanswered question is NOT sent, so while the hub is in optional mode
+  the send passes; when the hub enforces it, Send is refused locally with "Answer the question first". A refused
+  answer comes back with the NEXT question, which replaces the one shown. A hub without the route shows no question.
+  For a page of your own: `TygaZen.Signup.HumanCheck(done)` and `GameCenterClient.GetHumanCheck`.
+- **`TygaZen.Signup.Login(email, done, returnUrl, checkToken, checkAnswer)`** and `GameCenterClient.Login`: "Already a
+  Tygazen? Log in" for a RETURNING member, the same call as `Signup.login` in JS.
+- **`returnUrl`** on claim and login, from the call or from the new `GameCenterConfig.returnUrl`: where the link lands
+  with `?tz_code=`. The hub refuses an origin it has not registered for the title.
+- **Refusal fields on `ClaimResp`**: `reason`, `retryIn` (on a 429), `check` (the next question, test `HasCheck`) and
+  `status` (the HTTP status), beside `message` and `field`. Same fields as the JS SDK (BUG-2026-1111-0105).
+
+- **`TygaZen.Graph.GraphClient`**: the follow graph across every Tygazen title (hub `/api/v1/graph`, prod since
+  hub 1.0.337, FEAT-2026-1112-0131). `Follow`, `Unfollow`, `Friends`, `Followers`, `Following`, `Relation`,
+  `Changes`, the same seven calls as `TygaZen.Graph` in @tygaria/tygazen 0.6.0. Through the new
+  `GameCenterConfig.graphProxyUrl` (a BASE; Follow and Unfollow are POSTs), or a gameKey from editor/server code.
+  Your proxy must set personaKey to the player your session signed in. A non-member answers `httpStatus` 403 with
+  `error` "http 403: not_a_member_of_this_title". DTOs: `GraphMember`, `GraphList` (`HasMore`), `GraphEdge`,
+  `GraphRelation`, `GraphChange`, `GraphChanges`.
+- The shared extension transport can POST, and a refused call now carries the hub's own error word and the HTTP
+  status on the page (`error`, `httpStatus`) for News, Care, Rooms and Graph alike.
+
+### Fixed
+- **A refused claim showed "Could not send the magic link" instead of the hub's reason.** A non-2xx answer was treated
+  as a transport failure, so the age rule, a taken email or the link ceiling never reached the player. The wizard now
+  shows the hub's own message whenever the hub sent one; resend too.
+
+## 0.4.0 — 2026-11-12
+
+Same extension set as the JS SDK's 0.4.0 (News, Care, Rooms), plus polls. Body3D is not in it; it still waits
+on blender's generator, as in the JS SDK.
+
+### Fixed
+- **The sign-up wizard drew behind a game's own overlay canvas** (BUG-2026-1112-0076, found by golfmultiverse
+  on 0.3.1). The wizard set `UIDocument.sortingOrder`, which only orders documents inside one panel; the
+  `PanelSettings` it creates kept `sortingOrder` 0, and that is what orders the panel against uGUI Screen Space
+  Overlay canvases. Every step ran and logged and nothing was drawn. New `TygaZenTheme.PanelSortingOrder`
+  (default 1000) is applied to `PanelSettings.sortingOrder`; a title with a top-most canvas of its own sets it
+  above or below that canvas. `Tests/Runtime/WizardPanelOrderTests.cs` fails without it.
+
+- **Picking a hairstyle after Bald left the face bald.** Bald is hair at probability 0 (`SetPartOff`), and
+  `SetPart` only reset the probability for the four optional groups, so `StateOf("hair")` still read Off and the
+  chosen style was never drawn. `SetPart` now removes that 0 for hair. Caught by
+  `WizardTabRegressionTests.Each_tab_option_is_applied_visibly_and_alone`, which had been failing on main.
+
+### Added
+- **The TygaZen extension readers**, one assembly `TygaZen.Extensions`, the same names and
+  DTO fields as `@tygaria/tygazen` 0.4.0, all READS through a proxy base on GameCenterConfig:
+  - `TygaZen.News.NewsClient` — `Recent(query)`, `Mine(personaKey, query)`, `Digest(personaKey, since)`
+    (hub FEAT-2026-1107-0056). `newsProxyUrl` appends everything after `/api/v1/news`. The digest
+    maps arrive as `byKindList` / `byTitleList` because JsonUtility has no dictionaries.
+  - `TygaZen.Care.CareClient` — `Get(personaKey)` and `CareClient.MayWager(ok, read)` (hub
+    FEAT-2026-1108-0044). `careProxyUrl` appends `/<personaKey>/care`. Branch on the FLAT mirrors
+    (`hasDailyLossCap`, `dailyLossCapAmount`, `realityCheckMinutes`, `selfExcludedUntil`,
+    `selfExcludedPermanent`): JsonUtility cannot tell a null object from a default one. A failed
+    or unconfigured read is never "no limits".
+  - `TygaZen.Rooms.RoomsClient` — `Open(personaKey)` (hub FEAT-2026-1108-0084). `roomsProxyUrl`
+    appends `/<personaKey>/room`. Branch on `pending` (HTTP 202 while the hub's outbox has not
+    reached the member), then open `room.joinUrl`, a host link minted per read. No appoiint
+    credential in any title.
+  - `NewsClient.Polls(query)` and `NewsClient.Poll(id)` — the polls Tygazens put to each other
+    (hub FEAT-2026-1110-0252, on prod since hub 1.0.330), the same two names as `News.polls` /
+    `News.poll` in the JS SDK. Same `newsProxyUrl` and `news:read` as the facts; reads only, a poll
+    is set up and answered by your server. `author` and `winner` arrive null on the wire, so branch
+    on `NewsPoll.HasAuthor` / `HasWinner`. `Poll("")` is refused before any request
+    (`poll-id-required`): an empty id would resolve to the list.
+- `Tests/Editor/ExtensionsDtoTests.cs`: the four shapes through JsonUtility, with the hub's real
+  fixtures.
+
+- **Samples compile from a consumer** (BUG-2026-1110-0028, also on 0.3.2): both samples live in
+  `namespace TygaZen.Samples`; from the global namespace `TygaZen` is the namespace and `TygaZen.Init`
+  was CS0234. README documents the `using TZ = TygaZen.TygaZen;` alias.
+- **Themed sample** (`Samples~/Minimal/ThemedHookIn.cs`, released on the 0.3.x line as 0.3.2): the three
+  slots filled from content-hashed CDN art before `TygaZen.Init`, with cropsicles' measured numbers.
+- **Theme art slots** (FEAT-2026-1109-0021; also on the 0.3.x line as 0.3.2): `TygaZenTheme.avatarFrame`
+  (+`selected` for grid cells, face inside `innerWindow`), `profileCard`, `panelFrame` (9-slice, insets the
+  padding); a `ThemeSlot` with no texture draws exactly the 0.3.1 look (`Tests/Editor/ThemeSlotTests.cs`).
+- **Parity tests find their fixtures from a git install** (the loader named `com.tyga.tygazen`, a package
+  that does not exist, through a virtual path; three tests were Inconclusive for every git consumer).
+- **Clans build 1 DTOs** (hub FEAT-2026-1109-0020, Cropsicles clans v2; also on the 0.3.x line as
+  0.3.2): `ClanCrest.shell` (0-15) and `ClanCrest.banner` (0-3), both initialised to -1 so an
+  ABSENT field (the hub omits what a clan never set) reads as "not set"; `ClanDetail.level`
+  (1-4, written by the title's server through its progress key, never lowered by the hub; 0
+  until first written) and `ClanDetail.stars` (sum of the roster's achievement stars, derived
+  by the hub); `ClanMemberRow.score` and `.stars`. Asserted in `Tests/Editor/ProgressCatalogueTests.cs`.
+
+### Fixed (also released on the 0.3.1 line as 0.3.1-a, tag v0.3.1a)
+- **A git-URL install now compiles.** `Runtime/Progress` (folder, both `.cs`, the asmdef),
+  `Runtime/Avatar/AssemblyInfo.cs`, `Runtime/Wizard/AssemblyInfo.cs` and all of
+  `Runtime/Extensions` had no committed `.meta`. A git package is immutable, so Unity cannot
+  write one and drops the asset ("has no meta file, but it is in an immutable folder"): the
+  Progress assembly never existed (CS0234 on the facade) and the dropped AssemblyInfo took
+  the `InternalsVisibleTo` grants with it (CS0122 in WizardController). Found by
+  unity-demo-game on 0.3.1 at e971d28, 2026-11-09. The GUIDs are committed and are a
+  contract from here on. `Obfuscation~/check-metas.sh` now fails the package build when any
+  tracked asset under Runtime/Editor/Tests lacks a meta (or a meta lacks its asset).
+- **The Editor test assembly compiles for a consumer** that lists `com.tygazen` in
+  `testables`: `TygaZen.Avatar` and `TygaZen.Wizard` grant `InternalsVisibleTo("TygaZen.Tests.Editor")`
+  (the parity and wizard-tab tests read `PixelArtRenderer.Resolve` and `WizardController`).
+
+### Migration note for 0.3.x
+- The static facade `TygaZen` lives in namespace `TygaZen`, so game code written as
+  `using TygaZen;` + `TygaZen.Session` / `Init` / `Signup` / `Avatar` binds the name to the
+  namespace and fails with CS0234. Alias it: `using TZ = TygaZen.TygaZen;` then `TZ.Session`.
+
+## 0.3.1 — 2026-11-08
+
+TygaZen is the achievement surface for every title (Joe, 2026-11-08); Cropsicles is the first
+to register a redesigned catalogue on it (100 achievements x 3 stars in 10 Fields, one key per
+star). Reviewing the surface for that found one real gap and no documentation.
+
+### Fixed
+- **`AchievementDef` dropped the self-describing fields.** The hub serves a registered
+  catalogue byte for byte, but `JsonUtility.FromJson` discards any field the class does not
+  declare, so `group`, `series`, `step` and `target` never reached a title's UI even though the
+  hub sent them. They are declared now (optional: null / 0 when a catalogue does not use them).
+
+### Added
+- Helpers for a star UI, all pure, no new dependency: `AchievementCatalogue.Find(key)`,
+  `.InSeries(series)` (ordered by step), `.Groups()`, `.Series()`; `PlayerAchievements.Has(key)`,
+  `.StepsIn(series, catalogue)`, `.Reveals(def)` (hidden stays hidden until earned).
+- README section "Progress: boards and achievements": the two reads, the proxy-vs-key rule, why
+  awarding is server-side with the `progress` key, and the multi-step pattern.
+- `Tests/Editor/ProgressCatalogueTests.cs`: a 3-star catalogue round-trips through
+  `JsonUtility` with the new fields intact, and the helpers answer as documented.
+
+### Unchanged
+- `ProgressClient` methods and URLs. No award write in the client, by design.
+
+## 0.3.0 — 2026-10-28
+
+Adds the roster — the first and only keyed surface in this package — and fixes four
+defects found by the unity2unreal team reading the shipped source, plus one found by
+measuring production while answering them.
+
+### Added
+- **`TygaZen.Identity.RosterClient`** — read the TYGA persona pool live instead of
+  shipping a copy of it. A title no longer seeds our members into its own database to
+  show a face or find an opponent; a stale snapshot was the old answer and a rename
+  silently orphaned anything keyed on `handle`.
+  This is **the one surface in the SDK that needs a `vgk_` key**, which breaks
+  `GameCenterClient`'s "no game key anywhere" invariant on purpose and says so in its
+  own header — an invariant with an undocumented hole is worse than one with a
+  documented door. Shipped builds use `GameCenterConfig.rosterProxyUrl`; a key is for
+  editor and server tooling only, and `ReleaseGate` still fails the build on a `vgk_`
+  literal under `Application.dataPath`.
+  Unconfigured calls complete with `ok=false` and `error="roster-not-configured"`.
+  They do **not** return an empty page: an empty page reads to an importer as "the
+  pool is empty", so it writes nothing and looks like it worked.
+
+### Fixed
+- **Crash replay destroyed more than 200 persisted clip events** (BUG-2026-1028-0005).
+  `ClipsRuntime` posted every restored line in a single request. The server caps a
+  batch at 200 and answers 400 above it, which classes as `Rejected`, and the old code
+  cleared the file on anything that was not `RetryLater` — so a crash that had queued
+  more than 200 events deleted all of them. Replay is now chunked at `clipsMaxBatch`,
+  the same value the live flush uses, so there is one cap rather than two to keep in
+  step. A rejected chunk no longer discards the events that were never the problem.
+- **`PlaceholderConfig` hair and clothing pins never ran** (BUG-2026-1028-0006). Both
+  assignments sat on the end of a line, inside its `//` comment. The colours were
+  pinned separately, so the face still came out grey and a grey-only assertion walked
+  straight over it.
+- **`GameCenterConfig.titleSlug` shipped defaulted to `cropsicles`** (BUG-2026-1028-0007).
+  A public SDK defaulted every title's attribution to one game's slug. It now defaults
+  to empty, and `Init` warns once when it is empty rather than attributing calls to
+  somebody else in silence. **If you relied on the old default, set `titleSlug`
+  explicitly.**
+- **`RosterPage` silently dropped three live envelope fields** (BUG-2026-1028-0008).
+  `retiredCount`, `retiredNote` and `servedAt` are in the production response and were
+  absent from the class, so `JsonUtility` discarded them without an error. Retirement
+  is recorded rather than deleted precisely so a consumer can read it instead of
+  diffing two snapshots to infer who disappeared.
+
+## 0.2.0 — 2026-10-26
+
+One SDK. `com.tyga.clips` is absorbed into this package and no longer ships separately
+(Joe's decision, 2026-10-26: one DRY game-integration surface for the game center).
+Ownership of this package transferred from the unity-demo-game team to vipsallowed.
+
+### Changed — breaking
+- Package renamed `com.tyga.tygazen` → **`com.tygazen`**. `com.tygazen` is the root.
+- Assembly and namespace root `Tyga.TygaZen.*` → **`TygaZen.*`** (six asmdefs, every
+  `namespace`/`using`, and the `AssetDatabase.FindAssets("t:…GameCenterConfig")` type
+  string in the release gate).
+- Minimum Unity 2021.3 → **2022.3**, inherited from the UI Toolkit wizard. This is a
+  real cost for a title that consumed `com.tyga.clips` on 2021.3.
+- `Parity~/gen-catalog.mjs` now emits the new namespace. It generates
+  `PixelArtCatalogData.cs`, so a stale root there would have broken the next
+  regeneration rather than the current build.
+
+### Added
+- **Clip-moment telemetry**, as `TygaZen.Clips.Track / ClipMoment / Flush`. Crash-safe
+  disk queue, idempotent batching, `lower_snake_case` names enforced at the call site.
+  Starts with `TygaZen.Init` when a transport is configured; silent when not.
+- Clip settings on the existing `GameCenterConfig`: `clipsProxyUrl`,
+  `clipsFlushIntervalSeconds`, `clipsMaxBatch`, `clipsVerboseLogging`. One asset
+  configures identity, avatars and telemetry — there is no second config.
+- `TygaZen.Init(config, theme, playerToken)`: optional third argument supplying the
+  game's own player token for proxy mode. Never a game key.
+- `ApiClient.Outcome.NotLive` and a once-per-run report, so an unshipped route is
+  stated rather than retried forever or reported as a success.
+
+### Removed — breaking
+- **`TygaClipsConfig`, and with it the `ingestKey` field.** The SDK holds no key.
+  A `vgk_` key in a ScriptableObject is serialised to a `.asset`, which is exactly what
+  `Editor/ReleaseGate.cs` scans and fails the build over — so the two packages could not
+  have shipped in one project at all. Move the key to your backend and set
+  `clipsProxyUrl`. See MIGRATING in the README.
+- The old live-ingest suite, which authenticated from the test with a real key. Its
+  authenticated assertions (accept counts, dedupe) now need `TYGAZEN_TEST_PROXY` and
+  skip without it; its credential-free contracts run always. Nothing was kept that
+  could pass without testing the transport we ship.
+
+### Verified
+- Release-gate simulation over the merged package with its exact regex
+  (`vgk_[A-Za-z0-9_-]{20,}`) and its exact extension list: **no hits**, with a negative
+  control (an old-style `.asset` carrying a real-shaped key) correctly **caught**, so the
+  check is not vacuous. For the record, the absorbed package tripped the same gate on its
+  own test file via the dummy string `vgk_definitely_not_a_real_key`.
+- Secret scan over all 17 commits of combined history: no key-shaped tokens.
+- Not compiled in Unity. The merge was verified statically (asmdef graph resolves, every
+  config field referenced exists, brace balance, no dead references to the removed type);
+  a Unity Editor pass and the test run are still owed.
+
+## 0.1.0 — 2026-10-24
+
+Initial TygaZen SDK from the unity-demo-game team: native Unity signup and the
+face/avatar wizard for the game center, with a parity-tested DiceBear pixel-art C#
+renderer bundled for offline use, guest-first flow and email magic-link claim.

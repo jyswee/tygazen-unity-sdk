@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<!--
+  The one-page integration guide for the fleet avatar service (FEAT-2026-1016-0032,
+  SPRINT-2026-1016-0001). Source of truth for this file is the repo; the copy a partner
+  reads is the CDN one published by scripts/upload-docs.js (CDN-only rule for partner
+  artifacts — never an app host path, which has died twice).
+
+  Every request and response below was taken from the code, not written from memory:
+    routes/api-avatar.js · services/avatarSessions.js · routes/api-players.js
+    public/js/avatar-embed.js · middleware/gameKeyAuth.js
+  Verified live against QA v1.0.218 on 2026-10-17.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avatar integration — one page, four calls</title>
+<style>
+  :root { --ink:#15171c; --mut:#5d646f; --line:#e3e6ea; --acc:#5b2bd9; --bg:#fff; --code:#f6f7f9; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:48px 24px 96px; }
+  h1 { font-size:34px; line-height:1.2; margin:0 0 8px; letter-spacing:-.02em }
+  .sub { color:var(--mut); margin:0 0 40px; font-size:17px }
+  h2 { font-size:22px; margin:48px 0 4px; letter-spacing:-.01em }
+  h2 .n { color:var(--acc); font-variant-numeric:tabular-nums; margin-right:10px }
+  h3 { font-size:16px; margin:28px 0 6px }
+  p { margin:10px 0 }
+  code { background:var(--code); padding:2px 5px; border-radius:4px; font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace }
+  pre { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:14px 16px; overflow:auto; margin:12px 0 }
+  pre code { background:none; padding:0; font-size:13px }
+  table { border-collapse:collapse; width:100%; margin:14px 0; font-size:14.5px }
+  th,td { text-align:left; border-bottom:1px solid var(--line); padding:9px 10px; vertical-align:top }
+  th { font-size:12.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--mut) }
+  .note { border-left:3px solid var(--acc); background:#f8f6ff; padding:12px 16px; margin:18px 0; border-radius:0 6px 6px 0 }
+  .note b { color:var(--acc) }
+  .muted { color:var(--mut); font-size:14.5px }
+  hr { border:0; border-top:1px solid var(--line); margin:56px 0 0 }
+  footer { color:var(--mut); font-size:13.5px; padding-top:18px }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Avatar integration</h1>
+<p class="sub">Your players build a face in our page. You read it back and bind it to the account you
+create. One avatar per person, shared across every game on the network — four calls, no asset
+pipeline, no account required before the pick.</p>
+
+<p>Everything below is server-to-server except step 2, which is a page you embed. Your
+<code>vgk_</code> game key carries your game's identity, so you never send a game slug — we read it
+from the key. <code>$BASE</code> in the examples is the API host you were given with the key
+(QA is <code>https://vipsallowed.hq.tyga.dev</code>).</p>
+
+<div class="note">
+<b>The cartoon family is switched OFF right now.</b> Every host on the network offers
+<code>pixel</code> only, so <code>avatar.family</code> reads <code>"pixel"</code> on every
+response and a session that narrows to <code>cartoon</code> is refused <code>400</code>
+(<code>None of those styles are available for this game (available: pixel)</code>). This is a
+platform switch on our side, not a per-game setting and not something your key can change.
+Expect it to stay off for an extended period, and when the hand-animated characters return
+they return as <b>3D</b>, not as the spine rigs. So <b>do not spend engineering effort
+supporting or porting the cartoon/spine rigs now</b> — that work has no future version to
+grow into.
+<br><br>
+<b>The model to build against: one identity, several representations.</b> A member — a
+<b>tygazen</b> — is a single identity that can be represented in <b>2D and/or 3D</b>.
+<code>family</code> does not tell you <em>which character</em> the player chose; it tells you
+<em>which representation of their one tygazen</em> you are being handed. The identity, the
+bind and the content hash are the stable parts; the representation is the part that grows.
+Today this API serves the 2D pixel representation.
+<br><br>
+<b>What this asks of your client:</b> treat <code>avatar.family</code> as an
+<b>open enum, not a boolean</b>. Switch on it, render what you know, and route anything
+unrecognised to a safe default rather than failing — a client that hardcodes
+<code>pixel|cartoon</code> as an exhaustive pair has a dead branch today and a crash when a
+representation is added. Keep the identity handling (session, bind, handle, hash) in one
+place and the rendering in another, so gaining a representation is a renderer change and not
+a re-integration. Everything else in this guide is representation-independent and unchanged:
+the session, the bind, the once-only rule and the content-hash check all behave identically.
+</div>
+
+<h3>Key scopes</h3>
+<table>
+  <tr><th>Scope</th><th>Can</th><th>Cannot</th></tr>
+  <tr><td><code>readonly</code></td><td>Read a session back; read a player's avatar</td><td>Open a session; create anything</td></tr>
+  <tr><td><code>ingest</code></td><td>The above, plus open avatar sessions and post clip telemetry</td><td>Create accounts</td></tr>
+  <tr><td><code>signup</code></td><td>The above minus telemetry, plus <b>provision players</b> and <b>re-pick an existing player's avatar</b></td><td>Post clip telemetry</td></tr>
+  <tr><td colspan="3" class="muted">Deliberately not nested: <code>ingest</code> and <code>signup</code> are different jobs, so a game that does both gets two keys and a leak of either costs only its own surface. This table names capabilities rather than step numbers on purpose — the sections below and the acceptance run in section 5 number their steps differently, and the earlier version of this table collided with both.</td></tr>
+</table>
+<p class="muted">Scopes are fail-closed: a capability must be granted by the scope <em>and</em>
+required by the route, or the answer is 403. <b><code>signup</code> is the one you want for this
+guide</b> — it is the whole flow below, end to end.</p>
+<p class="muted">Note that <code>signup</code> and <code>ingest</code> are different jobs rather
+than one being a bigger version of the other: a signup key cannot post telemetry and a telemetry
+key cannot create accounts. If your game does both, you get two keys, so a leak of either costs
+only its own surface. There is a <code>full</code> scope internally and it is deliberately not
+issuable to anyone — being "everything at once" it can only ever be more than you need.</p>
+
+<h2><span class="n">1</span>Open a session</h2>
+<p>Your server, when a guest reaches the point in your flow where they pick a look. No player
+account needs to exist yet — that is the whole point.</p>
+<pre><code>curl -X POST $BASE/api/v1/avatar/sessions \
+  -H "Authorization: Bearer $VGK_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"styles":["pixel"],"origins":["https://qa.yourgame.com"]}'</code></pre>
+<table>
+  <tr><th>Field</th><th>Meaning</th></tr>
+  <tr><td><code>styles</code></td><td>Optional. Narrows what you offer to the families this host currently has. <b>Today that is <code>pixel</code> only</b>; <code>cartoon</code> is switched off platform-wide, so asking for it is refused <code>400</code> rather than silently downgraded. <code>styles</code> can only narrow what your game's setting already allows, never widen it. Omit to offer everything available — which is what we recommend, because an omitted <code>styles</code> keeps working when the available set changes.</td></tr>
+  <tr><td><code>origins</code></td><td>Optional, up to 5, must be <code>https</code> origins. Added to your game's own product origin as the places allowed to frame the builder and receive its <code>postMessage</code>. Put your QA host here.</td></tr>
+</table>
+<pre><code>201 {
+  "success": true,
+  "token": "avs_9f3c…",
+  "builderUrl": "$BASE/embed/avatar/avs_9f3c…",
+  "expiresAt": "2026-10-18T09:14:02.511Z",
+  "styles": ["pixel"]
+}</code></pre>
+<p>The token is a bearer capability for exactly one guest's pick. It is returned once and stored
+only as a SHA-256 hash, so we cannot show it to you again.</p>
+<p><b>An unused session lives 24 hours. Once the player has picked, it lives 7 days</b> — the
+pick is a face somebody built, not an unspent token, so it stops expiring on the schedule a
+bearer token should. Read <code>expiresAt</code> after the pick rather than caching the one you
+got at open: it moves. Past 7 days the session is gone for good; use 3c to give that player a
+face instead.</p>
+
+<h2><span class="n">2</span>Let the guest pick</h2>
+<p>Open <code>builderUrl</code> in an iframe or a popup. It is our page — the same builder our own
+hub uses at sign-up, so you inherit every style we add without shipping anything.</p>
+<pre><code>&lt;iframe src="https://vipsallowed.hq.tyga.dev/embed/avatar/avs_9f3c…"
+        style="width:100%;height:640px;border:0"&gt;&lt;/iframe&gt;</code></pre>
+<p>When the guest presses <em>Use this avatar</em>, the page saves the pick and messages your
+page — parent window if framed, opener if a popup — once per declared origin:</p>
+<pre><code>window.addEventListener('message', (e) =&gt; {
+  if (e.origin !== 'https://vipsallowed.hq.tyga.dev') return;   // always check
+  if (e.data?.type !== 'vipsallowed:avatar') return;
+  // e.data.token  — the same avs_ token
+  // e.data.avatar — { family: 'pixel', config, url, urls }
+  //   family is an OPEN enum: switch on it, default unknown values, never assume a fixed pair
+  showFace(e.data.avatar.url);
+});</code></pre>
+<div class="note">
+<b>Treat postMessage as a UI hint, not as truth.</b> It arrives in a browser you do not control.
+Before you create the account, confirm the pick server-side with step 3 — and in any case the bind
+in 3b re-validates the token itself, so a forged message cannot put a face on an account.
+</div>
+
+<h2><span class="n">3</span>Read the pick back</h2>
+<p>Any key for the same game. Safe to poll while the builder is open; a session for another game
+reads as 404, never as someone else's data.</p>
+<pre><code>curl $BASE/api/v1/avatar/sessions/avs_9f3c… \
+  -H "Authorization: Bearer $VGK_KEY"</code></pre>
+<pre><code>200 {
+  "success": true,
+  "styles": ["pixel"],
+  "expiresAt": "2026-10-18T09:14:02.511Z",
+  "picked": true,
+  "bound": false,
+  "avatar": {
+    "family": "pixel",
+    "config": { "family":"pixel", "pixel": { "seed":"…", "parts": {…}, "colors": {…} }, "layers": [] },
+    "url":  "https://prodmedia.tyga.host/…-64.png",
+    "urls": { "64": "…-64.png", "128": "…-128.png", "256": "…-256.png", "512": "…-512.png" }
+  }
+}</code></pre>
+<p><code>picked</code> is false until the guest saves. <code>bound</code> becomes true once the
+token has been spent on an account. The PNGs are rendered at pick time and
+content-addressed, so they exist before the account does and never need cache-busting.</p>
+
+<h3>3b. Bind it to the account you create</h3>
+<p>Pass the token as <code>avatarSession</code> on your normal provision call. Needs a
+<code>signup</code> key.</p>
+<pre><code>curl -X POST $BASE/api/v1/players \
+  -H "Authorization: Bearer $VGK_SIGNUP_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"p@example.com","name":"Ada","avatarSession":"avs_9f3c…"}'</code></pre>
+<pre><code>201 { "success": true, "created": true, "avatarApplied": true,
+      "player": { "id":"…", "handle":"ada", "name":"Ada", "profileUrl":"https://community.tyga.games/ada" } }</code></pre>
+<table>
+  <tr><th>Rule</th><th>Why</th></tr>
+  <tr><td>The token is validated <em>before</em> anything is provisioned</td><td>A bad token returns 400 and leaves no half-made account behind.</td></tr>
+  <tr><td>Single use (409 on reuse, claimed atomically)</td><td>Two concurrent provisions cannot spend one pick twice.</td></tr>
+  <tr><td>Applied only to a <em>newly created</em> account</td><td>A game never overwrites a returning player's face. If the email already existed you get <code>created:false</code> and <code>avatarApplied:false</code> — they keep the face they chose, which is the shared-identity promise. <code>avatarApplied</code> is <code>null</code> when you sent no token.</td></tr>
+</table>
+
+<h3>3c. Change the face later</h3>
+<p>For a player who already has an account: someone who wants a new face, or a guest whose
+pick expired before they signed up. Same builder, same pick step — the only differences are a
+<code>handle</code> at open and a different call to spend it. Needs a <code>signup</code> or
+<code>full</code> key; a telemetry key cannot do this.</p>
+<pre><code>curl -X POST $BASE/api/v1/avatar/sessions \
+  -H "Authorization: Bearer $VGK_SIGNUP_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"handle":"ada","styles":["pixel"]}'</code></pre>
+<pre><code>201 { "success": true, "token": "avs_1b7e…", "builderUrl": "…/embed/avatar/avs_1b7e…",
+      "forHandle": "ada", "expiresAt": "…", "styles": ["pixel"] }</code></pre>
+<p>Send the player to <code>builderUrl</code> exactly as in step 2. When they have picked,
+spend it:</p>
+<pre><code>curl -X POST $BASE/api/v1/avatar/sessions/avs_1b7e…/apply \
+  -H "Authorization: Bearer $VGK_SIGNUP_KEY"</code></pre>
+<pre><code>200 { "success": true, "applied": true, "handle": "ada",
+      "avatar": { "url": "https://prodmedia.tyga.host/…-256.png", "urls": {…} } }</code></pre>
+<table>
+  <tr><th>You will get</th><th>When, and what to do</th></tr>
+  <tr><td><code>403</code> not your player</td><td>The account was not provisioned by your game. This is decided on the same record that decides who may erase a player, and it is written once at creation — so a player you share by email with another game belongs, for this purpose, to whoever created them. Nothing you can send changes it.</td></tr>
+  <tr><td><code>409</code> they set it themselves</td><td>The player chose their current face on our hub. A game does not replace that. The message points them at <code>/my/avatar</code>, which is where they change it — this is the one refusal you should pass through to your player rather than retry.</td></tr>
+  <tr><td><code>409</code> set by another game</td><td>Same rule, different owner.</td></tr>
+  <tr><td><code>409</code> predates provenance tracking</td><td>We started recording <em>who</em> set each face on 2026-10-22. For a face written before that we genuinely cannot tell yours from the player's, and we refuse rather than guess — the wrong guess destroys something a person made. Affects only players whose face was set before that date; everything from here is stamped as it is written. One re-pick, or the player saving once at <code>/my/avatar</code>, clears it permanently.</td></tr>
+  <tr><td><code>400</code> opened for a guest</td><td>You called <code>…/apply</code> on a session with no <code>handle</code>. Guest sessions are spent at 3b instead.</td></tr>
+</table>
+<div class="note">
+<b>The checks run again when you spend it, not only when you open it.</b> A session that opened
+cleanly can still be refused at <code>…/apply</code> if the player set their own face in the
+meantime — that gap is exactly what the rule protects. A refusal does not consume the session:
+the token stays live, so nothing is lost if you handle the error and move on.
+</div>
+
+<h2><span class="n">4</span>Render the face, forever after</h2>
+<p>From this point on, don't keep a copy. Pull the one avatar we own, so a player who changes
+their face changes it in your game too.</p>
+<pre><code>curl $BASE/api/v1/players/ada/avatar -H "Authorization: Bearer $VGK_KEY"</code></pre>
+<pre><code>200 { "success": true, "handle": "ada",
+      "avatar": { "url": "https://prodmedia.tyga.host/…-64.png",
+                  "urls": { "64": "…", "128": "…", "256": "…", "512": "…" },
+                  "family": "pixel", "config": {…}, "version": 2,
+                  "renderedAt": "2026-10-17T18:02:44.001Z" } }</code></pre>
+<div class="note">
+<b><code>url</code> is the only guarantee.</b> <code>urls</code> is <code>null</code> for anyone
+whose avatar this pipeline did not produce — a photo upload, a social-login picture, a legacy
+image — and <code>config</code> is <code>null</code> for anyone who has never opened the builder.
+Code that assumes either exists will break on real accounts. Always fall back to <code>url</code>.
+</div>
+<div class="note">
+<b>There is no per-account <code>is_ai</code> field, and there will not be one.</b> An earlier
+revision of this page described one, and you may still see the key on a server we have not yet
+rolled forward. It was withdrawn on 2026-10-10 and is being removed from the response: do not
+build on it either way. Disclosure belongs to the world, not to the entity. Tell your players
+that the world contains AI opponents — in your onboarding, your store page, wherever you say it —
+and then let every account read the same. If your code still branches on <code>is_ai</code>, it is
+reading <code>undefined</code>; delete the branch rather than defaulting it.
+</div>
+<p class="muted">Cache-Control is <code>max-age=60</code>: this is a fan-out read (a six-seat table
+is six calls a hand) and only the pointer can go stale inside the window.</p>
+
+<div class="note">
+<b>Engine clients: do not bake the PNG into your build.</b> The flat PNGs are a
+<em>rendering</em> of the member's config, not the member. Fetch at runtime and cache on the
+content-hash segment of the filename — it changes when and only when the face changes, so it
+is a correct cache key and a free change-detector.
+<br><br>
+<code>config</code> is the part that survives. It is the parts-and-colours description of the
+one tygazen, and it is what lets the same member be drawn by something other than our 2D
+pixel renderer — the <b>same</b> member, not a lookalike built from a different art set. A
+client that keeps only a baked 256px sprite has thrown that away and will need a re-pick to
+get it back; a client that reads <code>family</code> + <code>config</code> + <code>urls</code>
+and renders from them needs a new renderer and no re-integration. Keep identity handling
+(<code>handle</code>, session, bind) in one module and rendering in another — that split is
+the whole difference between the two outcomes, and it is what makes the integration reusable
+across several titles instead of per-title work.
+</div>
+
+<h2><span class="n">5</span>Acceptance run — prove it before you delete anything</h2>
+<p>
+Five steps, in order, against your QA host. Run this once and keep the output: it is the
+evidence that the flow works end to end for <em>your</em> game, which is not the same thing
+as it working for ours. Step 2 is a human clicking; everything else is your server.
+</p>
+<div class="note">
+<b>This run needs a <code>signup</code>-scope key, not any key.</b> Steps 1, 3 and 5 work on
+an <code>ingest</code> or <code>readonly</code> key, but <b>step 4 creates an account</b>, so
+an <code>ingest</code> key returns <code>403</code> there — correctly, because a telemetry
+key is not allowed to mint members. Each step below names the variable it needs:
+<code>$VGK_KEY</code> for a read, <code>$VGK_SIGNUP_KEY</code> for step 4. Reported by a
+partner who hit the 403 mid-run on 2026-10-22, when this section used one placeholder
+throughout and read as if one key did all five.
+</div>
+
+<div class="note">
+<b>Do not skip to step 5.</b> Each step's failure means something different, and the
+answers are listed below. Step 5 passing on its own only tells you a face exists — it does
+not tell you it is the face the guest picked, which is the whole claim.
+</div>
+
+<h3>1 · Open a session</h3>
+<pre><code>curl -sS -X POST $BASE/api/v1/avatar/sessions \
+  -H "Authorization: Bearer $VGK_KEY" -H "Content-Type: application/json" \
+  -d '{"styles":["pixel"],"origins":["https://qa.yourgame.com"]}'</code></pre>
+<p class="muted">
+Expect <code>201</code>, a <code>token</code>, a <code>builderUrl</code>, and
+<code>"styles":["pixel"]</code> echoed back. If
+<code>styles</code> comes back shorter than you asked for, your game's
+<code>features.avatarBuilder</code> is narrowing it — that is deliberate and it is ours to
+change, not yours. A <code>403</code> here means your key lacks
+<code>avatar:session</code>; a <code>400</code> means an origin was not
+<code>https</code>.
+</p>
+
+<h3>2 · Let a human pick</h3>
+<p class="muted">
+Open <code>builderUrl</code> — framed by your page, or in a tab for this run — and choose a
+face. Change several part groups rather than accepting the first face, and change a
+<b>colour</b> as well as a <b>part</b>: a config that differs from the default in more than
+one dimension is what catches a mapping mistake that a default-shaped config would hide.
+Nothing is posted to your server; the pick is held against the token.
+</p>
+
+<h3>3 · Read the pick back</h3>
+<pre><code>curl -sS $BASE/api/v1/avatar/sessions/$TOKEN \
+  -H "Authorization: Bearer $VGK_KEY"</code></pre>
+<p class="muted">
+Expect <code>"picked":true</code> and <code>avatar.family</code> reading
+<code>"pixel"</code>. Expect
+<code>avatar.urls</code> carrying all four of <code>512/256/128/64</code>, and
+<code>avatar.url</code> equal to <code>urls["256"]</code>. If <code>picked</code> is
+<code>false</code> the click in step 2 did not land, so stop here: steps 4 and 5 will
+happily bind nothing.
+</p>
+
+<h3>4 · Create the account wearing it</h3>
+<pre><code>curl -sS -X POST $BASE/api/v1/players \
+  -H "Authorization: Bearer $VGK_SIGNUP_KEY" -H "Content-Type: application/json" \
+  -d '{"email":"acceptance@yourgame.test","name":"Acceptance","avatarSession":"'$TOKEN'"}'</code></pre>
+<p class="muted">
+Expect <code>201</code> with <code>"created":true</code> and
+<code>"avatarApplied":true</code>. <code>avatarApplied:false</code> on a
+<code>created:true</code> is the interesting failure: the account was made and the face was
+not attached, which means the token was already bound, expired, or belongs to another game.
+A session binds <b>once</b>, and we never repaint an account that already exists.
+</p>
+
+<h3>5 · Read the face, and check it is the SAME one</h3>
+<pre><code>curl -sS $BASE/api/v1/players/$HANDLE/avatar \
+  -H "Authorization: Bearer $VGK_KEY"</code></pre>
+<p class="muted">
+Expect <code>200</code>, <code>family</code> <code>"pixel"</code> again, and the same
+four sizes. Now the part that makes this an acceptance test rather than a smoke test:
+compare the <b>filename</b> you got in step 3 against this one.
+</p>
+<pre><code>guest-&lt;sessionId&gt;-<b>e5e628a997ce45ed</b>-256.png     &lt;- step 3
+&lt;userId&gt;-<b>e5e628a997ce45ed</b>-256.png            &lt;- step 5</code></pre>
+<p class="muted">
+The middle segment is a content hash and <b>it must match</b>. Equal hashes mean the bind
+moved a pointer: the bytes the guest approved are the bytes the account wears. Different
+hashes would mean something re-rendered between the two reads, and a re-render is a chance
+for the face to drift — which is precisely what you cannot allow to happen silently
+between "the player chose this" and "this is their character".
+</p>
+
+<h2><span class="n">6</span>Decommission your own builder</h2>
+<p>
+If you are moving onto this service you presumably have a builder already. Leaving it in
+place is worse than either keeping it or deleting it, because two builders means two
+vocabularies, two asset bundles to keep in sync and a face that depends on which page the
+player happened to open. Run step 5 above first, then delete in this order.
+</p>
+
+<table>
+  <tr><th>Order</th><th>What</th><th>Why that order</th></tr>
+  <tr><td>1</td><td>The <b>picker UI</b> — whatever your profile or sign-up page loads to
+    draw the chooser. Replace it with our <code>builderUrl</code> in an iframe.</td>
+    <td>This is the swap. Until it happens your players are still editing a face this
+    service does not know about, whatever your server does.</td></tr>
+  <tr><td>2</td><td>The <b>renderer</b> and its runtime — the WebGL/canvas library and your
+    view/player wrapper.</td>
+    <td>Only reachable from the picker. Dropping it is usually the largest single win in
+    your web bundle.</td></tr>
+  <tr><td>3</td><td>The <b>asset bundle</b> you host — atlases, skeletons, sheets, thumbs.</td>
+    <td>Safe once nothing renders locally. Our faces are flat PNGs on a CDN; you no longer
+    need the source art to show a character.</td></tr>
+  <tr><td>4</td><td>The <b>staging and upload scripts</b> that produced those assets.</td>
+    <td>Last, because they are how you would rebuild the bundle if steps 1–3 went wrong.
+    Delete them when you are confident, not when you are hopeful.</td></tr>
+  <tr><td>—</td><td><b>Keep</b> your stored per-player value, whatever shape it is in.</td>
+    <td>Do not migrate or discard it. It is your record of what each player chose before
+    the switch, and it is the only way to answer "why does my character look different".</td></tr>
+</table>
+
+<div class="note">
+<b>What NOT to build.</b> Do not mirror our faces into your own database or re-host the
+PNGs. Step 4 is a cached read and the url is content-addressed, so a copy buys you nothing
+and costs you the thing this service exists to provide: one face per person, the same in
+every game on the network. A per-game copy is the problem, not the optimisation.
+</div>
+
+<h2>Things that will bite you</h2>
+<table>
+  <tr><th>&nbsp;</th><th></th></tr>
+  <tr><td><code>Authorization: Bearer vgk_…</code></td><td>Not <code>X-API-Key</code>. A missing or wrong header is 401 with the correct form in the message.</td></tr>
+  <tr><td>Treat <code>avatar.family</code> as an open enum</td><td><b>Only <code>pixel</code> is offered today</b> and a <code>cartoon</code> request is refused <code>400</code>, so a client switching on an exhaustive <code>pixel|cartoon</code> pair has a dead branch now and a crash later. Switch on the value and give unknown families a safe default. The rest of this row is historical, for anyone reading a stored config: every <em>response</em> called the hand-animated family <code>cartoon</code> — <code>styles</code>, <code>avatar.family</code>, all of it. On the way <em>in</em>, <code>styles</code> happens to accept the internal name <code>spine</code> too and echoes it back to you as <code>cartoon</code>. Don't rely on that: it is an implementation detail of the alias, not a promise — send <code>cartoon</code> if and when it is offered again, never <code>spine</code>. Note that <code>config.family</code>, nested one level down, is the raw internal value and still reads <code>spine</code> — <code>avatar.family</code> is the field to switch on.</td></tr>
+  <tr><td><code>origins</code> must be <code>https</code></td><td>A plain-http origin is a 400, not a silent drop. Localhost cannot receive the postMessage; use an https QA host.</td></tr>
+  <tr><td>A guest who changes nothing</td><td>Keeping the dealt face is a <em>normal</em> pick and a valid body: the builder posts <code>{"pixel":{"seed":"…","parts":{},"colors":{}}}</code>. An empty <code>parts</code> is not an empty avatar — the seed decides the face, and we store it decomposed. If you drive the builder yourself, don't reject that body. (This path returned 500 until v1.0.218; if you see that, you are on an older host.)</td></tr>
+  <tr><td>Step 4 returning 404 for a player you just created</td><td>You are on a host older than <code>v1.0.220</code>. Accounts we provision for you are created without a date of birth — the player is in your game, not on our hub, and we have not asked them — and until <code>v1.0.220</code> that unasked state was mistaken for "no such player", so every player a game created read as absent. Nothing in your integration changes; check the host version. (An account that has told us it is under 18 does still read as 404, deliberately and permanently.)</td></tr>
+  <tr><td>Don't mirror faces into your own DB</td><td>The <code>avatar</code> field on provision exists only for first contact, when we have nothing yet. Everything after that should be step 4, or you have re-created the per-game copy this service exists to delete.</td></tr>
+</table>
+
+<hr>
+<footer>
+Fleet avatar service · every call verified against QA, 2026-10-23 (v1.0.265) ·
+questions and key requests: your usual VIPsAllowed contact.
+</footer>
+
+</main>
+</body>
+</html>
