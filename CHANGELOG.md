@@ -2,6 +2,10 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.27.1 — 2026-12-10
+
+- The founders wall's call to action closes at the FOUNDER WINDOW (`TitleConfig.foundersCloseAt`, game center 1.20.0), not at launch; `TitleConfig.FoundersClosed(utcNow)`. Cropsicles and Chessingo keep founders open to 31 Dec.
+
 ## 0.27.0 — 2026-12-10
 
 - THE WISHLIST AND FOUNDERS UI SHIP IN THE SDK, native (no webview), the same views as the web SDK 0.30.0 (Joe: no game
