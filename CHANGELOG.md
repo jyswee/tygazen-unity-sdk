@@ -2,6 +2,16 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.26.2 — 2026-12-10
+
+- `Session.SignOut` leaves nothing of the member on the device: the kept face, its owner, the look and the masked
+  address all go (Cropsicles, 10 Dec).
+- `TygaZen.Signup.SignedInAs`: the MASKED address (j•••@g•••.com) the game center sent this member's link to on this
+  device, for a game's account panel; null otherwise. Only a masked address is ever kept, only for its member. The SDK
+  still stores no email.
+- Account deletion: open `https://tygazen.com/account/delete` from your DELETE ACCOUNT button (game center
+  FEAT-2026-1210-0023; Apple 5.1.1(v)).
+
 ## 0.26.1 — 2026-12-10
 
 - `Signup.Edit` for a member who came back through Log in opens THEIR face on Customise (read from the game center, the
