@@ -2,6 +2,13 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.26.3 — 2026-12-10
+
+- CHECK YOUR EMAIL no longer asks the human check a second time: a send that got through answers a resend pass
+  (`ClaimResp.resendPass`), and RESEND sends it (`GameCenterClient.Resend(email, token, answer, resendPass, done)`).
+  The question comes back only when the pass is spent or past its time, or after "Use another email". Needs game
+  center 1.0.455; an older one sends no pass and the wizard asks as before.
+
 ## 0.26.2 — 2026-12-10
 
 - `Session.SignOut` leaves nothing of the member on the device: the kept face, its owner, the look and the masked
