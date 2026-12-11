@@ -2,6 +2,34 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.30.0 — 2026-12-11
+
+In this release:
+- Everything in 0.29.2 (below): founders wall handles on one line and cards sized to need; wishlist field v2 with the
+  supporters lists, the text floor and no cut text; the panel scale shared with the wizard.
+- REVIEWS module calls (`TygaZen.Reviews`): list, summary, mine, submit, remove. Calls only, no review UI.
+- `TygaZen.Founders.SetWallVisible`: the per-game founders wall opt-out.
+- Wishlist `founder` and `you` on supporter rows, `you` through `GameCenterConfig.wishlistProxyUrl` (`/tree?node=&viewer=`).
+- `TygaZen.Session.Renew` / `CanRenew`: a saved session renews with the device renew secret; `Session.SignOut` deletes
+  it and retires it at the game center.
+
+- `TygaZen.Session.Renew(Action<string> done)` (game center device renew secret; Cropsicles' launch P1, BUG-2026-1211-0016): the wizard's claimed poll now also hands over a renew secret, kept in PlayerPrefs `tygazen.renew` and never exposed. On a saved session (relaunch, reinstall that kept PlayerPrefs, cleared game token) `Renew` trades it at `POST /auth/join/renew` for a fresh one-use code for YOUR server to redeem at `/api/v1/players/exchange`, with no email, rotates it, and raises `Events.SignInCode` too. `done(null)` with `LastRenewError` `not_found` / `no_renew_secret` means sign in again. Concurrent calls are joined into one request. `Session.CanRenew`. `Session.SignOut` deletes it and retires it at the game center. `GameCenterClient.Renew`, `RevokeRenew`, `LastStatus`. Needs game center with `/auth/join/renew` (not yet on QA or prod).
+- `TygaZen.Founders.SetWallVisible(visible, done, gameKey?, personaKey?)` (game center: per-game founders wall opt-out, Joe 11 Dec; web `Founders.setWallVisible`): the signed-in member hides themselves from, or returns to, THIS game's founders wall and its counts. Founder status, badge and lookup are untouched; other games' walls are not affected. A write: `GameCenterConfig.foundersProxyUrl` + `/wall-visibility` (PUT `{personaKey, visible}`, the player token as Authorization; your proxy adds a progress key), or a gameKey from editor/server code. A refusal reads `http 404: not_a_founder`; locally `personaKey-required`.
+
+- REVIEWS: `TygaZen.Reviews`, one review store for every surface (game center `/api/v1/reviews`, FEAT-2026-1211-0041), the
+  same calls as web 0.33.0. A Tygazen has one review per title; writing again updates it.
+  - `List(page, limit, done)` -> `ReviewsPage { reviews, publisherNotes, aggregate, page, limit, totalPages, hasMore }`; each
+    `Review` carries `author` and `badges { founder, verifiedBuyer, publisher }`; the publisher's own note comes apart in
+    `publisherNotes`, never in `reviews`, the count or the average. Reads go a gameKey (editor/server) >
+    `GameCenterConfig.reviewsProxyUrl` > the keyless `/api/v1/reviews/public?title=` (title opt-in); `keyless: true` forces it.
+  - `Summary(done)` -> `ReviewsAggregate { count, average, averageStars, badges }`, kept 30 s (`fresh: true` skips it).
+  - `Mine(done)` -> `ReviewMine.review`, the signed-in member's own review or null (pages the read).
+  - `Submit(rating, title, body, done)` and `Remove(done)`: the signed-in member's own review through `reviewsProxyUrl`
+    (POST / DELETE on the base; your proxy sets personaKey from YOUR session).
+  - Refusals before any request: `personaKey-required`, `rating-invalid`, `body-invalid`, `title-too-long`,
+    `reviews-not-configured`. The per-star distribution is web only (JsonUtility cannot map its number keys).
+  - Calls only. The review UI follows the UI GDD process.
+
 ## 0.29.2 — 2026-12-11
 
 - Founders wall: a handle sits whole on ONE line, never broken and never cut with an ellipsis (Cropsicles, 11 Dec). A card
