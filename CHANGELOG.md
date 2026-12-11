@@ -2,6 +2,53 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.29.2 — 2026-12-11
+
+- Founders wall: a handle sits whole on ONE line, never broken and never cut with an ellipsis (Cropsicles, 11 Dec). A card
+  is as wide as it NEEDS: the widest handle at body size, with the Since date and the badge row (each on one line) and
+  the avatar as other floors, plus padding. The grid uses the page width, takes the columns that fit (1 to 6) and is
+  centred; cards are never stretched (5 at 1440 on Cropsicles' wall). A handle too wide for its card shrinks, never under 14 pt, and a long handle never drops a phone to one
+  column: the phone grid is tighter and the handle shrinks toward the floor for two (web 0.32.2's rule).
+- Text floor (GDD Q1): every text on the founders wall and the wishlist view is at or over the tier floor, 14 pt phone,
+  18 pt tablet, 20 pt desktop: pills, chips, the goal card and its Next line, breadcrumbs, the people list and its
+  tags, the panel, the node card, the founders card number and handles. When the pills do not fit at the floor, the
+  ring and the grid give way, never the text.
+- Panel scale: the founders wall and the wishlist now take the wizard's rule. On a phone or tablet build with a dpi one
+  panel unit is one point, so a tablet gets a tablet's room instead of a phone blown up (`TygaZenTheme.PanelReference`,
+  shared by all three screens).
+- Wishlist field v2 (UI GDD section 11, as web 0.32.1):
+  - The field holds the game's structure only (the root and its categories). Supporters are never pills in it; each
+    category pill carries its supporter count at the name's size.
+  - Pill names are never under the tier floor and the field uses the room it has: the largest pill size, from the
+    tier's chip size down to the floor, at which what the field must show fits apart. Names are measured in their own font, never estimated.
+  - The field fits the free area (12 under the goal card, 12 above the panel or the open sheet on a phone or tablet, 12
+    left of the panel and above the breadcrumbs on a desktop): an ellipse sized to it, then a parting pass so no two
+    pills touch. Opening a category refits to show it and its parts; when they cannot sit apart round the ring, they
+    are laid out as a grid in the free area (the category on top, its parts in as many columns as fit).
+  - No pill is ever cut: a pill is drawn only while it is wholly inside the field and wholly in the free area (never half
+    under the goal card, the sheet or the panel); with a category open, a pill outside it that touches it is left out.
+  - No text is cut with an ellipsis on these screens: the milestone line wraps whole (on a narrow view it goes under the
+    count, full width), and a node card taller than its room scrolls its body instead of cutting the blurb.
+  - Breadcrumbs sit top-left (under Close on a desktop, under the goal card on a narrow view, where the field starts
+    under them), only while something is open.
+  - The whole field's card (See all, or a tap on the root) closes any open category: the field is the root and its
+    categories on the fitted ring again. A tap on the root never folds the field away.
+  - Recentre appears after a pan, a pinch or a wheel zoom.
+  - Under the goal card, a supporters row: the newest handles as whole chips (a chip that does not fit is hidden, never
+    cut) and See all.
+  - The node card lists the people: "Supporters · N", flag, handle, a Founder tag, the member's own row pinned first with
+    You, "Showing the newest N of M", scrolling inside the card, and a close button. On a phone or tablet it is a bottom
+    sheet over the signup panel (the lower 45% at most); on a desktop it sits top-left and never runs past the bottom.
+    The goal card, the node card and the signup panel are opaque.
+  - At 900 wide and under, a guest's signup panel is compact (heading, Planting on, one button); the first tap opens
+    the email field.
+  - `founder` and `you` on supporter rows come from the game center (BUG-2026-1211-0047). `you` needs a keyed read:
+    set `GameCenterConfig.wishlistProxyUrl` and the tree is read as `<wishlistProxyUrl>/tree?node=&viewer=<personaKey>`
+    with the player token (your proxy checks the player and adds a standing:read key); without it the tree stays
+    keyless (founder tags still show, no You). Same as web 0.32.2's `Wishlist.tree(node, { viewer })`.
+  - New: `WishlistNode.founder`, `WishlistNode.you`, `GameCenterConfig.wishlistProxyUrl`, `WishlistClient.Tree(node,
+    done, viewer)`; options `seeAll`, `recentre`, `peopleNone`, `you`, `founder`.
+
 ## 0.29.1 — 2026-12-11
 
 Fixes from Cropsicles (unity-demo-game), found in their game at 390x844 and 1440x900:
