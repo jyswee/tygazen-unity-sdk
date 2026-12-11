@@ -2,6 +2,38 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.29.0 — 2026-12-11
+
+- THE REPORT AND BLOCK SCREENS (UI GDD section 10, Joe's OK 11 Dec; App Store guideline 1.2), native, the same screens as
+  @tygaria/tygazen 0.32.0:
+  - `TygaZen.Safety.ShowActions(target, onClose, theme)`: the action sheet for `SafetyTarget.Player(personaKey, handle,
+    avatarUrl)` or `SafetyTarget.Clan(clanId, tag, name, crestUrl)`. A bottom sheet on a phone, a centred card 420 wide from
+    tablet up. Report opens the reason list (the two urgent reasons say they go straight to the safety team), an optional
+    note (500 characters, with a counter) and the confirmation ("We review every report within 24 hours"), which offers
+    "Also block" for a player not blocked yet. Block asks once and says they are not told; Unblock needs no question. Null
+    for the player themself. `onClose(SafetySheetResult { reported, reportId, blocked })`. Embed with
+    `Wizard.SafetySheetScreen.Build(element, host, target)`.
+  - `TygaZen.Safety.ShowBlockedList(onClose, options)`: "Blocked players" with the count ("1 blocked player"), a row per
+    player with Unblock; loading, empty, error with Retry and offline. Names come from `BlockedListOptions.resolve`, the
+    names seen when blocking from the sheet, or `TygaZen.Players.Verified` (careProxyUrl); an unnamed row reads "A Tygazen",
+    never an id. Embed with `Wizard.BlockedListScreen.Build`.
+  - Drawn with the game's theme made legible (`TygaZenTheme.Legible()`); the game's theme object is not changed.
+- `TygaZenTheme.Danger` / `DangerInk` (the Block tone); `Legible()` also makes DangerInk read on Danger and FieldError on
+  the card.
+- `SafetyTarget` carries the display fields the sheet shows (handle, avatarUrl; tag, name, crestUrl); they never travel
+  to the game center.
+  - Review pass (11 Dec): every step is a fixed top (target, heading, offline chip, the error with ONE Retry under the
+    header), a middle that alone scrolls (with a fade when there is more) and the pills pinned in a footer, so a short
+    screen never pushes Next/Back away. Block on the first sheet is a normal secondary pill; the 10.3 confirm "Block <handle>"
+    is OUTLINED red on the sheet surface with a drawn block mark (Joe's ruling; the red checked at 4.5:1). A failed block
+    returns to the sheet's actions. The confirmation keeps the target header; the note field has no extra label (the
+    placeholder carries the words). The blocked list has a Close pill under it. Disabled pills: 45% opacity, no gloss.
+- Wishlist tree, phone width (Cropsicles' real tree, 11 Dec): the node card sits under the goal card's MEASURED bottom
+  (+12, re-measured on resize) instead of a fixed top, so a long milestone reward no longer covers the progress bar; the
+  count ("68 harvesters") is one line (its size steps down, never under the floor); on a phone the reward line clamps to
+  two lines with an ellipsis (the whole line in its tooltip) and the gate chip stays visible.
+  The node card stops 12 above the signup panel on a phone: its blurb is cut with an ellipsis (the whole blurb in its tooltip) by as much as it would overlap.
+
 ## 0.28.0 — 2026-12-11
 
 - REPORT AND BLOCK (`TygaZen.Safety`, game center 1.0.461; App Store guideline 1.2). Same names as the web SDK 0.31.0:
