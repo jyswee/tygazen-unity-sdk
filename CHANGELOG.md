@@ -2,6 +2,22 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.28.0 — 2026-12-11
+
+- REPORT AND BLOCK (`TygaZen.Safety`, game center 1.0.461; App Store guideline 1.2). Same names as the web SDK 0.31.0:
+  - `Safety.Report(SafetyTarget.Player(personaKey) | SafetyTarget.Clan(clanId), reason, note, done)`: `reason` one of
+    `Safety.Reasons` (harassment, hate, sexual, spam, cheating, impersonation, other, child_safety, illegal; the last two
+    are urgent); note up to 500 characters or null. `SafetyReport.reportId`, `status` "pending", `repeat` when this member
+    already had an open report on that target. Reports reach the game center's moderation queue, acted on within 24 h.
+  - `Safety.Block(personaKey, done)` / `Safety.Unblock(personaKey, done)`: `SafetyBlock.blocked` / `changed`, idempotent. A
+    block lives on the Tygazen account, in every game; the blocked player is not told.
+  - `Safety.Refresh(done)` reads the signed-in member's list; `Safety.Blocked` (newest first) and `Safety.IsBlocked(personaKey)`
+    answer from it with no call. The SDK reads it on sign-in and drops it on sign-out (`Safety.Forget`).
+  - The acting member is the signed-in one (`TygaZenSession.Player.personaKey`). Through `GameCenterConfig.safetyProxyUrl` (a
+    BASE: the client appends `/reports`, `/blocks`; your proxy sets personaKey to your session's player), or a gameKey from
+    editor/server code. `Safety.SafetyClient` for calls on behalf of a named member (server code).
+  - Not yet: the SDK does not drop a blocked player's presence, challenges or chat by itself; use `IsBlocked` where they arrive.
+
 ## 0.27.2 — 2026-12-10
 
 - The wizard stays LEGIBLE under any game theme: text colours that fall under 4.5:1 (WCAG AA) on their surface are nudged
