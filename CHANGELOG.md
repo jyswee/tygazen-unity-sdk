@@ -2,6 +2,24 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.29.1 — 2026-12-11
+
+Fixes from Cropsicles (unity-demo-game), found in their game at 390x844 and 1440x900:
+- Founders wall (BUG-2026-1211-0011): the backdrop is opaque (a soft vignette, nothing of the game shows through); a
+  handle is never cut with an ellipsis, it breaks onto a second line at the card width; no desktop scrollbar with arrows
+  (drag, wheel and swipe scroll it); Close sits in the wall's own top bar at the top LEFT, inside the safe area, never over
+  a game's corner button. `FoundersWallOptions.showClose` (default true) turns it off for a game that frames the wall.
+- Wishlist tree (BUG-2026-1211-0013): with many supporters no two pills overlap and no category label draws on another.
+  The categories sit evenly round their own ring; supporters are packed outside it so each pill touches no other; pills
+  that crossed during the burst slide back to their places instead of freezing overlapped. On a phone the pills' text
+  is at the 14-pt floor and the signup panel is compact (heading and button; a guest keeps the opt-in note), the tree
+  centred in the space the goal card and the panel leave; on a wider screen the whole tree fits left of the panel.
+- Avatar editor (BUG-2026-1210-0046): chips follow the theme's UpperHeadings like every other label ("QR CODE",
+  "PIXEL TAG"). The BACK / SAVE bar no longer covers content: checked at 1440x900 and 390x844 on the 3D body step at
+  its foot, in the default and Cropsicles looks (this layout was already right since 0.26.x).
+- Signup.Edit after Log in (BUG-2026-1210-0016): proved with the bug's own steps (a member signed in, Edit from the
+  lobby): the editor opens on the member's own face, with no SPAWN, no "Nothing is saved yet", no Log in link.
+
 ## 0.29.0 — 2026-12-11
 
 - THE REPORT AND BLOCK SCREENS (UI GDD section 10, Joe's OK 11 Dec; App Store guideline 1.2), native, the same screens as
