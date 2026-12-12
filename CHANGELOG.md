@@ -2,6 +2,38 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.30.1 — 2026-12-12
+
+- THE WISHLIST FIELD DRAWS FRAMES ON DEMAND (BUG-2026-1211-0086, Cropsicles launch P1; the web SDK's 0.33.1): the tree
+  stepped and repainted its field every 16 ms for the life of the screen (a perpetual drift on every pill), so an untouched
+  wishlist redrew ~60 times a second forever (measured: 125 steps and 125 repaints in 2 s idle). Now input (pointer, drag,
+  wheel, pinch, hover), a resize or refit, new data, a tween, particles or the springs ask for frames, and the loop pauses
+  once every pill's remaining swing is under 0.25 world px; a pill that close is put exactly on its target, where the old
+  loop converged. The saucer spin and pill drift run on their own clock, which holds while the field rests and resumes
+  with no jump. Reduced motion puts pills on their targets and stops right after the fit. Measured after: 0 steps and 0
+  repaints in 2 s idle at 390x844 and 1440x900, motion and reduced; settled in about 2 s with motion. No API change.
+- YOUR ROW ON THE BOARD READS IN EVERY THEME (BUG-2026-1211-0085, Cropsicles at 1280x800): on PICK YOUR HANDLE and DONE
+  the player's own row drew its rank, handle and "you" in the AccentInk that `Legible()` had darkened for a bright Accent
+  pill, on the darkened Accent fill: Cropsicles' green row was #404040 on #2E5A22 (1.28:1). New theme tokens
+  `YouRow` (fill; unset = Accent at 45%, as before) and `YouRowInk` (text; unset = the game's own AccentInk), drawn
+  through `YouRowFill` / `YouRowText`: the game's ink is kept when it reads at 4.5:1 on the fill, otherwise the row
+  takes near-white (#FAFAFA) or near-black (#121212), whichever contrasts more. Cropsicles now draws its own white,
+  8.12:1; the default theme is unchanged (white on #660715, 13.07:1); the candy capture look goes from 2.88:1 to
+  #FAFAFA at 5.99:1. Neighbour rows are unchanged. No API removed.
+- A HANDLE ON THE BOARD IS WHOLE, ON ONE LINE (same bug, phone width): at 390x844 in Cropsicles' framed card every
+  handle on PICK YOUR HANDLE was cut to about five characters ("@moss...", "@joe_far..."). Each board handle is measured
+  after layout; when one does not fit whole beside its flag and score, the board's rows restack with the handle on its
+  own line and the flag with the score (or "you") under it, in about the inline row's height (rows padded 4 instead of 8),
+  so the fold keeps the same neighbours. Stacked and still too wide, a handle shrinks toward the tier floor (14 on a
+  phone, never under), and only at the floor does the ellipsis show. The stacked layout is kept across redraws until the
+  screen size changes. DONE's own row follows the same rule. The fold trim now waits for a just-redrawn row's first
+  layout (judged unlaid, it read as "below the fold" and dropped every neighbour).
+- `TygaZen.Reviews.Mine` asks the read for the member only (`?author=<personaKey>`, game center 335abe9): a game center
+  that filters echoes `author` and answers in one call. An older game center ignores the parameter and answers the whole
+  title, so `Mine` still pages it as before (at most 10 pages of 100) and picks the member's review by
+  `author.personaKey`. A personaKey that is not 24 hex is not sent as `author` (the game center would refuse it with 400
+  `invalid_author`). No API change. Same as web `Reviews.mine()`.
+
 ## 0.30.0 — 2026-12-11
 
 In this release:
