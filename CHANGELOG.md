@@ -2,6 +2,140 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.31.0 — 2026-12-12
+
+- EACH GAME'S OWN WORDS ON THE WISHLIST AND THE FOUNDERS WALL (FEAT-2026-1212-0077, Joe 12 Dec; the web SDK's 0.35.0). Each
+  line is, in order, the game's own (the screen's options field, else `TygaZenTheme.Words` called with the SDK's line), else
+  the title's words the hub serves (hub 1.0.485: `copy` beside `noun` on the tree read, `copy` on the founders wall read;
+  each title's spec), else a NEUTRAL default with no game's vocabulary in it (the web SDK's words: "Join the wishlist",
+  "Voting on:", "the whole map", "Queue position #N"...). Through 0.30.1 the wishlist's default was Cropsicles' crop-circle
+  words; Cropsicles now serves them, so its screens read exactly as 0.30.1 drew them (but for `resting`, which shows
+  when the tree read failed and so has no served words: it is the neutral line unless the game sets it). A served line the screen computes from
+  a value is a template ({seq}, an em dash when there is none; {n}; {shown} {total}; {masked}; {noun} and {title} in any
+  line; an unknown {name} stays as written). A served line is plain text (its `<` drawn as `<`), except metaBranch,
+  metaDream and metaShipped, whose `<b>` is the screen's bold in its accent. Kickers, badges and node kinds are drawn in
+  capitals as before. The served noun applies when the game passes none (`WishlistTreeOptions.noun` now defaults to null:
+  the served noun, else "Supporter"); `WishlistTreeOptions.close` and `FoundersWallOptions.more` / `retry` default to null
+  for the same reason (the same words when nothing is served). The wishlist panel's words wait for the first tree answer
+  (or 1.5 s), so it never shows one set of words and then another; the wall puts the title's words in with the first wall
+  answer. Lines the Unity screens draw: every founders key, and on the wishlist kicker, heading, lead, memberLead, field,
+  plantOn, handlePh, emailPh, submit, sending, sent, sentTo, already, badEmail, badHandle, failed, offline, resting,
+  linkBad, note, dashKicker, position, numbered, grow, copy, next, allDone, seeAll, recentre, you, founder, close,
+  peopleHead, peopleNone, peopleMore, shipped, unshipped, soon, metaBranch, metaDream, metaShipped and every kind. The
+  Unity screens have no text for hint, mapLabel, copied and shareNote (served or not, nothing draws them). Also as the
+  web SDK: a server-side bad email says badEmail (it said "That email does not look right." alone), a send with no answer
+  says offline, the hub's error word is read from the transport's "http <code> <word>" (handle-invalid never matched
+  before, so a bad handle said "Something went wrong"), and a person's node card says "A fellow <noun> on the list" (no
+  served key; it said "in the field"). The LOOK does not change.
+- A TITLE WITH NO MILESTONES SHOWS NO MILESTONE BAR (the web SDK's 0.35.0; Cryst-9): the hub serves milestones [] with goal
+  and next null for it, and the wishlist drew "All milestones unlocked!" over an empty bar. Now neither the bar nor the
+  reward line shows; the count and the supporters row stay. A title with milestones keeps them, reached or not.
+- A FAILED WISHLIST READ SAYS WHY IN ONE LINE (Cryst-9, 12 Dec): a failed Tree, Count or Me read writes one warning,
+  `[Tygazen] wishlist: <status> <url without its query>` (e.g. `400 title_has_no_wishlist https://tygazen.com/api/v1/wishlist/tree`
+  or `title-required ...`). Before, the screen said the map was resting and nothing reached the log. No query is logged, so
+  never a viewer or an id. A guest tree read (no viewer, or not a 24-hex personaKey) goes to the game center keyless and
+  never sends viewer=, with or without `wishlistProxyUrl` (`WishlistClient.TreeUrl`).
+
+- THE FOUNDERS WALL AND THE WISHLIST TAKE THE GAME'S THEME (BUG-2026-1212-0045, Cryst-9 and Cropsicles on 0.30.1): both
+  screens drew their own dark palette whatever `TygaZenTheme` the game passed to `Init`. When the game passes one, they now
+  take it as the wizard does (`Legible()`). A game that passes NO theme sees both screens exactly as 0.30.1 drew them (Joe
+  12 Dec; the founders wall's captures are pixel-identical, the wishlist's differ only in the moving field's shading, as
+  two runs of the same build do), not the hub's default look. FOUNDERS WALL: the backdrop is
+  `Background` (a `dimOverGame` theme has no opaque backdrop, so the wall keeps its slate there; it stays opaque); the
+  column sits on the wizard's card (`Panel`, `PanelStroke` at `PanelStrokeWidth`, `PanelRadius`, `PanelShadow` at
+  `ShadowOffset`, the `panelFrame` art); the founders panel is `Field`; a founder is a cell (`CellBg`, `CellStroke`, 8
+  round on a rounded card); the handle is `Ink`, the Since date, the number, the sub line and messages `Muted`, the
+  title, the count, the kicker and the tier `Heading` (each held at 4.5:1 on its surface), the title in `Display` with
+  `TextShadow`; JOIN THE WISHLIST is the primary pill (`Accent`, the pill ink and its outline), CLOSE, SHOW MORE and RETRY
+  secondary pills (`Secondary`), all at `ButtonHeight` (never under 44), `ButtonRadius`, a 2-pt `Ink` stroke or with
+  `Gloss` the candy ring and highlight, upper case in `Display` (a glossed pill carries its label as a child drawn over the
+  highlight, so it keeps its width). On a phone the card sits 8 from the edge and the frame art's border is its only
+  inset, so two founders still share a row at the floor. WISHLIST: the goal card, the node card, the breadcrumbs
+  and the sign-up card are the wizard's card (`Panel`, `PanelStroke`, `PanelStrokeWidth`, `PanelRadius`); text `Ink`,
+  quiet lines `Muted`, headings and kickers `Heading` (the headings in `Display` with `TextShadow`), the counts, the bar
+  and the good news `Accent` (held at 4.5:1), errors `FieldError`; the email, handle and share fields, the chips and the
+  bar's track `Field` with `FieldInk` and a `FieldStroke` line; WISHLIST is the primary pill, CLOSE, RECENTRE, SEE ALL and
+  COPY secondary pills. Kept as before (no theme slot): the field itself (its background, the node colours, links, the
+  saucer, the web SDK's palette), the wall's vignette, the gold founder badge, the node card's left edge in the node's
+  colour, both screens' own text sizes (still never under the tier floor) and the pills' press motion. A game that sets
+  `FoundersWallOptions.colors` or `WishlistTreeOptions.colors`, or writes into the default object (still there, never
+  null), keeps that palette exactly as 0.30.1 drew it, theme or not; a palette left at its defaults gives way to the theme.
+- 4:3 GRIDS KEEP THEIR COLUMNS (BUG-2026-1212-0024 follow-up, Cryst-9 on iPad): where the panel scale is not whole (a
+  1024x768 window draws 0.96 pixels a unit) a row of exactly its cells plus half a unit rounded its last cell onto the
+  next line: SPAWN drew 2 columns with a 161-unit strip down the right. A row now gets a device pixel a cell of slack.
+  Measured in the grid test, which now checks the DRAWN row (cells on the first line, strip at the right edge) at 390x844,
+  360x640, 1280x800, 1024x768 and 768x1024 (160 dpi), 2048x1536 and 1536x2048 (264 dpi), 1366x1024 and a 1024x768
+  window: every grid holds its columns, strip 7-9 units (the last cell's gap).
+- RESEND ON CHECK YOUR EMAIL SENDS, AND SAYS SO (BUG-2026-1212-0034, Joe on Cropsicles, log in): the screen kept its
+  status poll in the same coroutine slot RESEND reads as "a send is out", so for the link's whole 15 minutes every RESEND
+  tap past the cooldown was dropped with no word and no log line. The poll has its own slot now. A tap reads Sending...
+  on the pill, then "Link sent again. Check your inbox and spam." with the 30 s countdown on the pill, or the hub's reason
+  in the inline error (the question, too many links from this network, or its wait, which the pill then counts down;
+  a bare 429 now says "A link just went out. Try again in 30s." instead of "check your connection"). Every resend, from
+  the screen or `TygaZen.Signup.Resend`, logs one line, the status and the hub's reason only, never the address:
+  `[Tygazen] resend: 200 ok (log in)`, `[Tygazen] resend: 400 check_required (join)`. Log in and join alike.
+- A FIELD'S FIRST LETTER AND CARET ARE NOT CLIPPED (BUG-2026-1212-0036, Cropsicles' 'j'): UI Toolkit clips a text input
+  at its content box, so the field's 12 px padding sat outside the clip and a glyph with a negative left bearing lost its
+  hook. A quarter of an em of that padding (at least a fifth of the Body size at every tier, never more than 12 px) now
+  sits on the text inside the clip, both sides; the text starts where it did.
+- PILL LABELS STAY THE GAME'S OWN WHITE ON A BRIGHT CANDY PILL (BUG-2026-1212-0023, Cropsicles): white on their green
+  pill is 2.14:1 and on their blue 3.66:1, so `Legible()` nudged the label to a dark grey that read as a smudge. A label
+  LIGHTER than its pill that fails 4.5:1 is now kept and drawn with a thin dark outline in the pill's own colour family
+  (`TygaZenTheme.PillInk`; the outline reads at 4.5:1 or better against the label, else near-black). A pair that passes
+  is untouched (the default theme is unchanged); a dark label that fails is nudged as before. Pills and selected chips.
+  New theme slot `ButtonInk` (alpha 0 = unset): one label colour for both pill kinds. `AccentInk` as other screens use
+  it is unchanged.
+- GRIDS FILL THEIR CARD (BUG-2026-1212-0024): the face grids (SPAWN, every Customise tab) and the flag grid sized their
+  cells from the column's computed width, not the grid card's real one, leaving a strip down one side (1280x800) or
+  both (phones). Once laid out, the cells take the card's inner width: at 390x844 / 360x640 / 1280x800 the cells and gaps
+  now use 300-302 / 270-272 / 464-465 of 302 / 272 / 467 px, centred. Same columns as before.
+- A SEARCH FOR THE FLAGS (FEAT-2026-1212-0038): with the flag grid open, the WHERE DO YOU PLAY FROM? field becomes a
+  search field in the same slot ("Search country or code", Body type, never under the tier floor), so nothing moves and
+  the grid keeps every row it had. Typing filters in place by name ("king", "united") or ISO code ("gb", "DE");
+  "Prefer not to say" always stays; picking a flag clears it, and back closes the grid as before.
+- PROFILE WRITES FROM A GAME (Joe 12 Dec: games change a member's face with this SDK's builder and rename their handle;
+  hub 1.0.476, QA and prod; the web SDK's 0.34.0). New `TygaZen.Profile`: `Update(personaKey, ProfileChanges
+  { displayName, country, handle, clearCountry })` and `SetHandle(personaKey, handle)` over
+  `PATCH /api/v1/players/<pk>/profile`, `SetFace(personaKey, PixelArtConfig)` over `PUT /api/v1/players/<pk>/profile/face`,
+  plus `Profile.Errors` and `Profile.Configured()`. From a build they go through the new
+  `GameCenterConfig.profileProxyUrl` (a BASE: the client appends `/<personaKey>/profile` and `/<personaKey>/profile/face`,
+  with the game's own player token, never a key; README has the proxy's rules); editor/server code may pass a gameKey.
+  The answer is a typed `ProfileResult`: `ok` with `profile { personaKey, handle, displayName, country, avatarUrl }`, or
+  `error` "http" with the hub's `code` (handle_invalid, handle_length, handle_reserved, handle_taken, face_invalid,
+  face_family_not_offered, unknown_field, nothing_to_change, not_a_member_of_this_title, guest_unverified,
+  profile_rate_limited, ...), its `message` and `retryAfter` (seconds, from Retry-After as a number or an HTTP date;
+  -1 when none); "transport", "profile-not-configured", or a call refused before any request. A face is sent as the hub's
+  `{ seed, parts, colors }` only (and `patch` when it has one): the eight parts and eight colour slots of the hub's
+  sanitizer, the builder's colours by group renamed to the hub's `hairColor` style, an off part as null only where the
+  hub allows off, hex lower case without `#`; probabilities, the catalogue and unknown parts are not sent.
+- THE WIZARD'S SAVE WRITES THE MEMBER'S TYGAZEN. On a return visit (`Signup.Edit`, Save on MAKE IT YOURS or on the Body
+  step) with `profileProxyUrl` set, Save sends the builder's face through `SetFace`: the pill reads SAVING... and one
+  status line under the player says "Saving..."; when the hub takes it the screen closes as before, the face is kept on
+  this device and `Events.FaceChanged` fires; a refusal keeps the screen open with one line saying why (e.g. "Too many
+  changes. Try again in 2 min.", "This face could not be saved: <the hub's part>") and Save tries again; the device keeps
+  the old face until the hub took the new one. New `Events.FaceSaved(ProfileResult)` hears every answer. With no proxy
+  (or no personaKey) nothing is sent and the face is kept on this device only, exactly as before. Before a save the edit
+  screen is pixel-identical to before this change (390x844 and 1280x800).
+- THE WISHLIST FIELD'S AMBIENT MOTION IS BACK, AT A MEASURED COST (Joe, after 0.30.1; the web SDK's 0.33.2): 0.30.1 paused
+  the field's frame loop once it was at rest, and with it the saucer's slow spin and pulse and the pills' gentle drift
+  froze. They run again. Once the springs, tweens and particles are at rest the field draws AMBIENT frames: at most 30 a
+  second, only while the field is shown (its panel attached, nothing above it hidden or transparent, on screen inside the
+  panel and any scroll view) and the application has focus and is not paused, never with reduced motion (the loop still
+  stops right after the fit, as in 0.30.1). An ambient frame steps no spring and rebuilds no mesh that does not move:
+  the field's own mesh keeps only the saucer's hull and spokes; each plate is its own element, turned by its rotation and
+  faded by its opacity (its mesh made once per camera zoom); each pill is its own element moved by its transform (its
+  mesh made once, again only when its look changes); the labels move by transform (no layout, no text measured); only
+  the links are drawn anew. Spin, pulse and drift use 0.30.0's formulas and speeds on the field's own clock: a hidden
+  screen (checked 4 times a second, nothing drawn), an unfocused or paused application, or a disabled component pauses
+  it, and it resumes where it stopped (the first frame back moves a pill 0.03 world px). Input, a resize or refit, data,
+  tweens, the intro and particles run the full-rate path exactly as 0.30.1, then it drops back to ambient. The settled
+  rest positions are unchanged (0 px off target); with reduced motion nothing changed. No API change.
+  - Measured (Cropsicles-like tree, 10 s untouched after the intro, the player held at 60 frames a second, rendered to a
+    390x844 / 1440x900 target): 0.30.0 57-58 field frames a second, UI time 64-65 ms a second; 0.30.1 0 frames (motion
+    frozen), 10-11 ms a second; now 28 ambient frames a second, 20 ms a second (0.07 ms in the field's own frame, under
+    0.01 ms of mesh made per frame, 0 field, pill or plate meshes rebuilt). The same moment drawn by the ambient layer
+    and by a full frame differs only in sub-pixel label antialiasing (a label moves by transform, unrounded).
+
 ## 0.30.1 — 2026-12-12
 
 - THE WISHLIST FIELD DRAWS FRAMES ON DEMAND (BUG-2026-1211-0086, Cropsicles launch P1; the web SDK's 0.33.1): the tree

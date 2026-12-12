@@ -234,6 +234,31 @@ a successful read that says play is allowed. JsonUtility notes: it has no dictio
 digest maps come as lists) and cannot tell a null object from a default one (so care carries
 flat mirrors and rooms carries `pending`); read those, not the nested objects.
 
+## TygaZen.Profile: change a member's face and handle from your game
+
+A member's profile is ONE Tygazen profile, the same in every game. `TygaZen.Profile` writes it (hub 1.0.476):
+
+| Call | Request | 200 |
+|---|---|---|
+| `Profile.Update(personaKey, new ProfileChanges { displayName, country, handle, clearCountry }, done)` | `PATCH /api/v1/players/<pk>/profile`, only the fields set | `result.profile { personaKey, handle, displayName, country, avatarUrl }` |
+| `Profile.SetHandle(personaKey, handle, done)` | the same PATCH with `{ handle }` | as above |
+| `Profile.SetFace(personaKey, pixelArtConfig, done)` | `PUT /api/v1/players/<pk>/profile/face` with `{ pixel: { seed, parts, colors } }` | as above |
+
+A write needs a key scoped `profile:write`, and a key never ships in a build. Set `GameCenterConfig.profileProxyUrl` to
+YOUR backend: a BASE, the client appends `/<personaKey>/profile` (PATCH) and `/<personaKey>/profile/face` (PUT) with the
+game's own player token (`PlayerTokenSource`), never a key. Your proxy must refuse a personaKey that is not the player
+your session signed in, forward the method and body to `/api/v1/players/...` with the key, and pass `Retry-After` back.
+Editor/server code may pass a `gameKey` instead.
+
+`done(ok, result)`: on a refusal `result.error` is `"http"`, `result.code` the hub's word (`handle_invalid`,
+`handle_length`, `handle_reserved`, `handle_taken`, `face_invalid`, `face_family_not_offered`, `unknown_field`,
+`nothing_to_change`, `not_a_member_of_this_title`, `guest_unverified`, `profile_rate_limited`, ...), `result.message`
+its sentence and `result.retryAfter` the seconds to wait (429). Unconfigured: `profile-not-configured`, nothing sent.
+
+The wizard's Save on a return visit (`Signup.Edit`) writes the face through `SetFace` when `profileProxyUrl` is set:
+it closes when the hub took it (`Events.FaceSaved` hears every answer); a refusal keeps the screen open with one line
+saying why. With no proxy the face is kept on this device only, as before.
+
 ## TygaZen.Presence: which friends are online, and where
 
 `TygaZen.Presence.PresenceClient` (assembly `TygaZen.Extensions`) is the Unity half of `TygaZen.Presence` in the JS
