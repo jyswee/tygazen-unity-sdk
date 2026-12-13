@@ -2,6 +2,37 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.31.1 — 2026-12-13
+
+- THE PLAYER TOKEN GOES ONLY TO YOUR PROXY (BUG-2026-1212-0076, P1, Cryst-9). The game's own token (`TygaZen.SetPlayerToken`,
+  `Init(config, theme, playerToken)`) is now sent ONLY to a URL under one of the game's configured `*ProxyUrl` bases: the
+  same scheme, host and port, and the path at or under the base's path (`PlayerTokenSource.For(cfg, url)` /
+  `PlayerTokenSource.MaySend`). Never to `gameCenterUrl`, never to any other host: `https://a.com.evil.net` is not under
+  `https://a.com`, `/api/tzx` is not under `/api/tz`, a userinfo trick (`https://a.com@evil.net`) is not either, and a
+  `*ProxyUrl` set to the game center itself is ignored. Through 0.31.0 the shared extension transport sent the token on
+  every call it routed as a "proxy" call, and the wishlist passes the game center's own base there for its keyless reads
+  (the tree, the count, a signup page, the signup itself), so a guest's keyless tree read carried the game's JWT and the
+  hub answered 401 "Invalid game key format". Every request builder now asks the same rule: the extension transport (News,
+  Care, Rooms, Founders, Title, Wishlist, Graph, Safety, Reviews, Players), Progress (reads, clan writes, versus), Profile
+  writes, and the clips client (events, consent, footage). The game-key path (editor/server code) is unchanged.
+- THE FOUNDERS ROW FILLS THE PANEL (BUG-2026-1212-0077, Cryst-9 at a 1024x768 window). The wall's grid was exactly its cards
+  plus half a unit wide; where the panel scale is not whole (0.96 at 1024x768) the panel snapped each card to device pixels
+  and rounded the row's last card onto the next line: 4 columns asked, 3 drawn, and a strip about a card wide down the
+  right. The avatar grid's rule from 0.31.0 now applies: the row gets a device pixel a card of slack, and the cards take
+  the panel's width (cols cards and their gaps, edge to edge). A card is never narrower than its widest handle needs; it
+  may now be wider (the row is filled instead of left short).
+- A WRAPPED HEADING TAKES ITS HEIGHT (BUG-2026-1212-0077, Cryst-9: BECOME A TYGAZEN on two lines in a narrow left column, its
+  second line over "Join the Tygaria community"). Every wizard heading is measured again at the width it really has once it
+  is laid out (and shortly after, for a game font whose glyph metrics arrive after the first layout); a box shorter than its
+  lines gets their height as its min height, so the line under it moves down. No change where the layout already holds
+  every line (the SDK's own fonts at the 0.31.0 size matrix, with and without a thick panelFrame).
+- panelFrame on the founders wall (Cryst-9's question), unchanged: the frame is the column's card, 9-sliced with the slot's
+  declared border (slice scale 1: a texture pixel is a panel unit, like every other size on the panel), so the corners and
+  edges keep their size and only the middle stretches; the column's content is inset by that border. `innerWindow` is not
+  used by panelFrame. A slot with no border (all zero) is not sliced: the whole texture is stretched over the card, as the
+  slot's contract says.
+- Test lane: `WizardScreen.SizeOverride` also lays the founders wall out in a texture of that size.
+
 ## 0.31.0 — 2026-12-12
 
 - EACH GAME'S OWN WORDS ON THE WISHLIST AND THE FOUNDERS WALL (FEAT-2026-1212-0077, Joe 12 Dec; the web SDK's 0.35.0). Each

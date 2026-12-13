@@ -123,7 +123,10 @@ The file itself never passes through your backend.
 
 **Who is calling: the player token.** Your backend decides who the player is, so the SDK sends the game's OWN
 player token (your guest or account JWT, never a game key) as `Authorization: Bearer` on every call to
-`clipsProxyUrl` and to `progressProxyUrl` (and the other `*ProxyUrl` bases). Give it a callback, which the SDK asks
+`clipsProxyUrl` and to `progressProxyUrl` (and the other `*ProxyUrl` bases), and ONLY there: a request goes out with it
+only when its URL is under one of your configured `*ProxyUrl` bases (same scheme, host and port, path at or under the
+base's path). The game center (`gameCenterUrl`) and every other host never get it; the keyless reads (a guest's wishlist
+tree, the public founders wall, the public title config) go without it (0.31.1). Give it a callback, which the SDK asks
 on every request, so a token that arrives after boot or is refreshed later is picked up:
 
 ```csharp
