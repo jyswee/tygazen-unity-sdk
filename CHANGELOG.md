@@ -2,6 +2,56 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.32.1 — 2026-12-13
+
+- THE SERVED LOOK WORKS IN THE SHIPPED PACKAGE. In 0.32.0's obfuscated DLLs every string in a title's served theme read as
+  empty (colours, font family, background kind, frames; only the numbers survived), so no game got its look: the private
+  JsonUtility wrapper `TitleTheme.Wrap` had its field renamed (`v` -> `A`) and JsonUtility reads a renamed field as null,
+  without an error. The source tests could not see it; the consumer project on the package did. The same rename also hit
+  `HubJson.Wrap` (a served string with an escape, e.g. `\"` or `\u00e9`, lost its value) and the hub's error body read by
+  `ExtensionTransport` and `ProfileClient` (`HubErr`: the error code and message read as null). Each now keeps its field
+  names (`[System.Reflection.Obfuscation(Exclude = true, ApplyToMembers = true)]`), and the release gate
+  (`Obfuscation~/verify.py`, check 1c) fails a build in which any type read by `JsonUtility.FromJson<T>` has a renamed field.
+  0.32.0 was tagged in the source repository only and never published; 0.32.1 is the first release with each game's look.
+  No API change.
+
+## 0.32.0 — 2026-12-13
+
+- WHAT A GAME DOES: call `TygaZen.Title.Config` at boot, before it opens the wizard, so the wizard (and every screen
+  opened after it) takes the title's served look; and register each font it ships with `TygaZen.RegisterFont` under the
+  family name the served theme uses, spelled exactly as served (Cryst-9: "Saranai Game Bold"). A family the game has not
+  registered keeps the default font.
+- EACH GAME'S OWN LOOK ON EVERY TYGAZEN SCREEN (FEAT-2026-1212-0165, UI GDD section 12; Joe approved the look 13 Dec). The hub
+  serves the title spec's `theme`, cleaned, on `GET /api/v1/title/config` (and `/config/public`), beside `copy` on the
+  wishlist tree read and on the founders wall read (hub 1.0.488). The SDK reads it with the hub's own rules
+  (`TygaZen.Titles.TitleTheme`: colours `#rrggbb` / `#rrggbbaa`, numbers in range, known keys only, a present 0 is a value)
+  and keeps the last one read: `TitleConfig.Theme`, `FoundersWall.Theme`, `WishlistTree.Theme`. Read `TygaZen.Title.Config`
+  at boot and every screen opened after it draws in the title's look; the founders wall and the wishlist also take it from
+  their own first read and draw themselves again once if it differs from the look they opened with. `Init` forgets it.
+  PRECEDENCE (GDD 12.7 q2): a game that passes its own `TygaZenTheme` to `Init` keeps it whole, as before; a game that passes
+  none gets the served theme mapped over `TygaZenTheme.Default()` (GDD 12.3's Unity column: page = `Background`, card =
+  `Panel`, cardLine = `PanelStroke`, ink / heading / muted, accent / accentInk, secondary / secondaryInk, field = `Field` and
+  `CellBg`, fieldLine = `FieldStroke` and `CellStroke`, fieldInk, error = `FieldError`, danger / dangerInk, shadow =
+  `PanelShadow`, youRow / youRowInk; shape radius = `PanelRadius`, buttonRadius (-1 = a full pill), stroke =
+  `PanelStrokeWidth`, shadowOffset, gloss; type floors, upperHeadings, textShadow) on the wizard, the consent card, the
+  report / block sheet and the blocked list; the founders wall and the wishlist draw their chrome in it (as they draw a
+  game's theme since 0.31.0) when it sets colours or shape, the wishlist field takes page, info, `background.kind` (saucer /
+  plain), `wishlist.palette` (supporter = the harvester colour, node = the pill base) and `wishlist.saucer`, and the wall's
+  badge takes `founders.badge` (fill, rim, ink; the shape is fixed). Served text colours go through `Legible()` like a
+  game's (4.5:1). The report sheet keeps its see-through dim: the page colour is never an opaque wall behind a sheet.
+  NO THEME SERVED AND NONE SET = EVERY SCREEN EXACTLY AS 0.31.1 (the same theme object; captures compared pixel for pixel).
+- THE GAME'S OWN FONTS: `TygaZen.RegisterFont(string family, Font font)`. Unity cannot load a font from a URL, so a game
+  registers the font assets it ships under the family names its served theme uses (`type.display.family`,
+  `type.body.family`, e.g. Cryst-9's "Saranai Game Bold"); every Tygazen screen then draws its display / body text in that
+  font. Case does not matter; before or after `Init`; a null font unregisters. A served family that is not registered keeps
+  the default font and logs `[Tygazen] font: <family> not registered` once per family. A Display / Body font on the game's
+  own `TygaZenTheme` wins; where the game's theme leaves Display or Body unset, a registered served family fills it. The
+  screens draw with `UnityEngine.Font` (UI Toolkit `StyleFontDefinition`), so there is no `FontAsset` overload.
+- NOT YET: `builder.frames` (served 9-slice art for the avatar frame, profile card and panel frame) and
+  `background.kind: image` (a CDN picture behind the wishlist; drawn as the plain page for now) need the SDK to download
+  theme textures, which is new code: a follow-up. `type.pixel` has no Unity slot. A served font `url` is web only.
+- `FounderBadge.Element(tier, size, fill, rim, ink)`: the badge in a title's own colours.
+
 ## 0.31.1 — 2026-12-13
 
 - THE PLAYER TOKEN GOES ONLY TO YOUR PROXY (BUG-2026-1212-0076, P1, Cryst-9). The game's own token (`TygaZen.SetPlayerToken`,
