@@ -2,6 +2,35 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.32.4 — 2026-12-13
+
+- THE ON-SCREEN KEYBOARD IS PUT AWAY (BUG-2026-1213-0049, Joe's sign-up on an iPad Air 5). UI Toolkit's text field opens
+  the TouchScreenKeyboard on the release of a tap and closes it only from a poller on the field's own scheduler; nothing
+  closed it when the field lost focus, and once the wizard rebuilt its card (a flag pick, a step change, an error, the
+  close) the field was gone and its poller with it, so the keyboard stayed up with no owner: over the flag grid, over
+  CHECK YOUR EMAIL, over the game after the wizard closed. One helper (`SoftKeyboard`) now runs every wizard field
+  (handle, flag search, email, date of birth, log-in email or handle): a tap anywhere that is not the field closes the
+  keyboard and blurs the field (a tap on another field moves the edit there); focus leaving, the field leaving the panel,
+  a step change and the wizard closing close it; Done / return closes it and runs the field's action (THAT'S ME on the
+  handle, SEND SIGN-IN LINK on the log in, SEND MAGIC LINK on CLAIM once everything is filled in, nothing on the flag
+  search); the device's own hide key or Android's back ends the edit without submitting. A dismissal blurs the field, so
+  nothing reopens the keyboard until the player taps a field again (a refused handle no longer refocuses its field on a
+  touch screen). The card lays itself out above `TouchScreenKeyboard.area` (the root's foot padding, the card's height
+  capped to the room, the field scrolled into view, the player's preview put aside in a tablet's landscape column that
+  does not scroll), a padding change only, never a rebuild. CLAIM's form column scrolls on a tablet on its side, and
+  while a keyboard is up its action row (BACK, SEND MAGIC LINK) is pinned under the form, above the keyboard; it goes
+  back in place when the keyboard goes (the keyboard-closed layout is unchanged).
+- BACK CLOSES WHAT IS ON TOP FIRST (BUG-2026-1213-0050). The wizard has no popup of its own (errors and the resend notice
+  are inline); what sat over CHECK YOUR EMAIL was the keyboard left up from CLAIM's email field, over the actions. It is
+  now closed on the step change, and BACK (Escape, Android's back key, a gamepad's cancel) takes one thing per press: the
+  keyboard, then the flag grid, then the step. Android: `TouchScreenKeyboard.Android.consumesOutsideTouches` is off while
+  the wizard is up (restored after), so a tap outside the keyboard reaches the flag or pill it lands on.
+- Tests: `SoftKeyboardTests` (17, a stand-in for the device keyboard: focus, blur, tap outside, field to field, flag tap,
+  step change, close, Done, return, the hide key, BACK order, Escape in a field, CHECK YOUR EMAIL, the field and the flag
+  list above a 368 / 400 pt keyboard at 820x1180 and 1180x820, CLAIM's BACK and SEND whole and tappable above a
+  400 pt keyboard at 1180x820). `KeyboardCaptureTests` (capture lane,
+  `TYGAZEN_KB_CAPTURE_DIR`). EditMode 232/232, PlayMode 276/0/16.
+
 ## 0.32.3 — 2026-12-13
 
 - A RENEW SURVIVES A KILL (BUG-2026-1212-0040, Cropsicles Mac). The device renew secret is one-use and the game center
