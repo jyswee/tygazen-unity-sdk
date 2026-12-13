@@ -2,6 +2,33 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.32.3 — 2026-12-13
+
+- A RENEW SURVIVES A KILL (BUG-2026-1212-0040, Cropsicles Mac). The device renew secret is one-use and the game center
+  rotates it on every `Session.Renew`; a kill or crash that loses the new one leaves the spent one, whose next
+  presentation answers 404 (and reads as a stolen copy), so the player was signed out. The rotated secret is now written to
+  its own file in `Application.persistentDataPath` (a temporary file flushed to the disk, then moved over the old one)
+  before the code reaches the game, as well as to PlayerPrefs with `Save()`, and read from the file first; the wizard's
+  claim keeps it before it sets the session. SignOut deletes both. A test renews, drops PlayerPrefs' copy as a kill
+  would, and checks the next renew presents the rotated secret, never the spent one. No API change.
+- A PENDING SIGN-IN LINK SURVIVES A GAME UPDATE (BUG-2026-1213-0023). `PendingLink.Record` (the CHECK YOUR EMAIL state
+  kept in PlayerPrefs) keeps its field names in the shipped DLL; through 0.32.1 the obfuscator renamed them (login, email
+  and expiresUnix all to `A`), so the next build could not read a link the last one saved. A record in the old shape is
+  read once by position and kept under the real names. The release gate (`Obfuscation~/verify.py` check 1c) no longer
+  allows any self round-trip exception. TygaZenTheme's pill inks and role sizes keep their names too.
+- PILL LABELS READ ON EVERY PILL COLOUR (BUG-2026-1213-0034; unity2godot's 1,440-pair sweep, Godot's `pill_ink`). A
+  near-black label on a still darker pill counted as the lighter one and got a near-black outline, 1:1; it is now nudged
+  to read like any dark label. EditMode sweeps every shipped theme's accent and secondary pill and 12 hues x 4
+  saturations x 6 values x 5 inks.
+- THE WISHLIST SAUCER'S HULL FADES AT ITS RIM (BUG-2026-1213-0021, cryst-9 at 1398x645). It was one flat disc with a hard
+  edge, so on a wide screen the page past it read as a darker strip behind the signup card; it now fades to nothing as the
+  web SDK's radial gradient does (0.06 to 45% of the radius, 0.05 at 80%, 0 at the rim).
+- WISHLIST IDLE COST (BUG-2026-1212-0022). The field's pill labels carry the DynamicTransform usage hint, so an ambient
+  frame moves them without rebuilding their glyphs. Measured on a Mac player at 1280x800, untouched 40 s, 8 samples: the
+  field draws 0 frames at rest with reduced motion and 30 ambient frames a second with motion on; its own work is about
+  2 ms a second. Process CPU in that harness: empty scene 9-10%, wishlist 13.2% (0.32.1) and 12.2% (this build), mean of
+  three runs each; the 131% Cropsicles measured on 0.30.1 does not reproduce there.
+
 ## 0.32.1 — 2026-12-13
 
 - THE SERVED LOOK WORKS IN THE SHIPPED PACKAGE. In 0.32.0's obfuscated DLLs every string in a title's served theme read as
