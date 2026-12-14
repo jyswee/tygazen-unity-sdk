@@ -2,6 +2,13 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.33.3 — 2026-12-14
+
+- ACTION PILLS AT THE FLEET HEIGHT (UI GDD 5, decided 14 Dec; the numbers Joe signed off in GDD 14.3, now for every
+  screen): the wizard's action pills (NEXT, BACK beside it, PLAY, Copy link beside PLAY) are 52 tall on a phone held
+  upright, 56 on a tablet and a desktop window, and 44 on a phone on its side (compact height: 740x360 has no room to
+  spare). Were 44 / 48 / 52. A theme's ButtonHeight still only makes them taller. Same in Godot and web.
+
 ## 0.33.2 — 2026-12-14
 
 - FIX (BUG-2026-1214-0233; found from chessingo's BUG-2026-1214-0212, Joe on a real iPhone 16 Pro Max and iPad Air): on iOS
