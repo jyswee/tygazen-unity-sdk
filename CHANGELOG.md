@@ -2,6 +2,19 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.33.1 — 2026-12-14
+
+- THE WISHLIST IN PORTRAIT (UI GDD section 14; Cropsicles' launch ask; Joe signed off the screens 14 Dec).
+  `TZ.Wishlist.Show` on a screen taller than it is wide now lays the wishlist out as a list: the header (Close, kicker,
+  heading, lead, goal card) scrolls with the tree as category cards whose parts are the map's pills; tapping a part backs
+  it exactly as on the map, with the node card inline under what it describes. The signup card stays pinned at the
+  bottom (compact for a guest) at the section 3 role sizes (22/17/14/16 phone, 28/22/18/20 tablet) and rises above the
+  keyboard. Turning the device redraws in the other layout, keeping what was typed and the node backed. A square or
+  landscape screen keeps the map exactly as shipped. Same reads, words and theme tokens; no API change.
+- FIX: on CHECK YOUR EMAIL the typed-code field could be redrawn under the player (the keyboard closed, the boxes
+  emptied) when the claim screen's human-check question arrived after the send went through. A question that lands
+  after the player has left the screen that asked for it is now dropped; the next screen that needs one asks again.
+
 ## 0.33.0 — 2026-12-14
 
 - GUESTS COUNT ON PLAYERS-ONLINE AND THE MAP (Joe 14 Dec, "map is ALL players"; needs the game center's
