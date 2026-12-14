@@ -2,6 +2,16 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.33.2 — 2026-12-14
+
+- FIX (BUG-2026-1214-0233; found from chessingo's BUG-2026-1214-0212, Joe on a real iPhone 16 Pro Max and iPad Air): on iOS
+  every SDK screen (wizard, wishlist, founders wall, safety sheet, consent card, blocked list) drew SMALL. Pixels were
+  turned into points as dpi/160 on every mobile build, which is Android's unit, not iOS's: iOS draws points at a whole
+  scale (1x, 2x, 3x). One unit was 0.83 pt on an iPad Air (18 pt text drew as 14.9 pt, 44 pt targets as 36.5) and 0.96
+  pt on an iPhone 16 Pro Max. New `TygaZenTheme.PointsPerPixel(dpi)`: on iOS 1/scale (under 200 ppi 1x, under 380 2x,
+  else 3x), on Android dpi/160 as before. iPad Air now lays out at 820x1180 pt, iPhone 16 Pro Max at 440x956. No API
+  change; desktop and Android are unchanged.
+
 ## 0.33.1 — 2026-12-14
 
 - THE WISHLIST IN PORTRAIT (UI GDD section 14; Cropsicles' launch ask; Joe signed off the screens 14 Dec).
