@@ -2,6 +2,73 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.32.5 — 2026-12-14
+
+- SIGN IN WITH A TYPED CODE (UI GDD 13, BUG-2026-1213-0050; needs the game center's `POST /auth/join/code`, hub 1.0.499
+  and later, live on prod 14 Dec). The sign-in mail now carries the link AND a 6-digit code, so a device with no mail app (an
+  iPad) can sign in. CHECK YOUR EMAIL keeps its poll and gains one field, only on the device that started the sign-in
+  (the code goes with the poll token this device holds; a hub that gave no poll shows the link-only step as before):
+  "We sent a link and a code to j***@example.com.", "Open the link on any device, or type the code here.", CODE as six
+  digit boxes (each 44 to 48 square, an 8 gap; one `TextField` over them, `TouchScreenKeyboardType.NumberPad`), the
+  helper / error line under them (one slot, the same height in every state), BACK and SIGN IN (enabled at six digits),
+  and under the actions "Send it again" (its 30 s wait on it, "Send it again in 24 s") and "Use another email". A paste
+  of "482 913" or "482-913" fills all six; the sixth digit submits, so does Done on the number pad. The call
+  (`GameCenterClient.SignInWithCode`, with `X-TygaZen-Title`) answers 200 with exactly the status poll's claimed answer,
+  handed to the SAME claimed handler the poll uses (session, renew secret, `Events.SignInCode`, `SignedIn`, DONE or
+  straight back to the game on a log in); whichever finishes first wins, the poll is stopped when the code wins and the
+  code request is aborted (its answer ignored) when the poll wins. The words for every answer are 13.1's: a wrong code
+  clears the boxes and keeps the keyboard up ("2 tries left." / "1 try left." from two), the fifth wrong try and
+  `too_many_tries` disable the boxes until "Send it again" mints a new code under the same poll, `code_expired` makes
+  "Send it again" the pill, `rate_limited` shows the hub's retryIn in minutes and keeps the digits, the two-step and
+  age doors say open the link instead, offline keeps the digits, `handle_taken` goes back to PICK YOUR HANDLE with the
+  hub's words. The field's states paint in place (a rebuild would take the field and its keyboard away); the resend
+  countdown no longer rebuilds the step every second. With the number pad up on a tablet on its side, the player and the
+  handle and the links step aside from the moment it opens (empty, typing, sending, an error), so the boxes, BACK and SIGN
+  IN are whole above it (the 0.32.4 keyboard helper: tap outside closes it, BACK takes
+  it first).
+- Copy, Joe 14 Dec (standard industry practice): `account_suspended` reads "This account has been suspended. Contact support
+  if you think this is a mistake."; `title_mismatch` reads "This code is for a sign-in started in another game. Go back and
+  sign in again here."; the RESEND notice reads "We sent a new link and code. Earlier ones no longer work. Check spam if you
+  don't see it." Done on the report note only closes the keyboard (Send report sends).
+- Tests: `SignInCodeTests` (EditMode: the digits a paste keeps, every answer's state and words, the client's own
+  refusals, the answers' parse), `SignInCodeScreenTests` (PlayMode against a stand-in game center: the field, every
+  answer, the race both ways, the log in, the keyboard in place through a wrong code, Done, tap outside, BACK order, the
+  field and SIGN IN above a 368 / 400 pt keyboard at 820x1180 and 1180x820, the GDD matrix in the default and gloss
+  themes), `SignInCodeCaptureTests` (capture lane, `TYGAZEN_CODE_CAPTURE_DIR`).
+- EVERY SDK TEXT FIELD IS ON THE KEYBOARD HELPER (BUG-2026-1213-0049, BUG-2026-1213-0050; 0.32.4 covered the wizard only and
+  said so). The SDK's other text fields are the wishlist's handle, email and share link and the report sheet's note (the
+  blocked list and the founders wall have no text field). Each goes through `SoftKeyboard` as the wizard's do: a tap
+  anywhere that is not the field closes the keyboard and blurs the field (a tap from the handle to the email keeps it),
+  focus leaving, the field leaving the panel, the field's panel or sheet being put away (new: a field hidden by display
+  none or visibility hidden, e.g. the wishlist's form giving way to the dashboard or folding on a phone), a report step
+  change and the close all put it away. Done / return: on the wishlist's email it plants (a bad address says why); on the
+  handle it plants once the email is in, else only closes; on the share link and the note it only closes (a report is
+  sent only by SEND, and return in the note types a new line). The wishlist's signup panel rises to sit 12 above the
+  keyboard, its quiet lines (the note, the kicker, the lead, the Plant line, then the goal card) going aside one at a time
+  until the panel clears the top of the view and the goal card, all back when the keyboard goes. The map does not move
+  while the keyboard is up (its free area is held from the moment it came up, and let go only once the panel and the lines
+  put aside are laid out back in place), so its pills end exactly where they were. A tap on the map that puts the keyboard
+  away goes no further (it no longer opens the node under it); a tap on a button still works in the same tap. The report sheet pads its
+  foot by the keyboard's height (a bottom sheet sits on it, a card is centred above it, only the middle scrolls) and
+  scrolls the note into view; on a screen on its side its pills go side by side, BACK left and SEND right, on a card 520
+  wide so the words stay whole (the CLAIM landscape action row's counterpart), stacked again when the keyboard goes. A tap
+  on the sheet's dim backdrop while the note is being edited only puts the keyboard away (the note typed so far is kept);
+  with no keyboard it still closes the sheet.
+- BACK on the wishlist and the report sheet (Escape, Android's back, a gamepad's cancel; new `SystemBack()` on both): one
+  thing per press, the keyboard first, then what is open over the screen (the wishlist's node card, then its opened email
+  form on a phone or tablet; the report's note and reason steps go back a step), then the screen (the wishlist when shown
+  full screen; the sheet). Built into the game's own UI, the wishlist leaves the last press to the game.
+- Android: `TouchScreenKeyboard.Android.consumesOutsideTouches` is held off by every SDK screen with a text field (the
+  wizard, the wishlist, the report sheet) and the game's own setting comes back when the last of them goes (counted, so
+  two screens open at once no longer restore it early).
+- Tests: FieldsKeyboardTests (23, PlayMode, the simulated keyboard of SoftKeyboardTests) per screen: tap outside, field to
+  field, Done and return per field, the device's hide key, the panel put away, a step change, the close, BACK order,
+  Escape in the field, the backdrop tap, the layout above an 820x1180 and an 1180x820 keyboard (the landscape row and its
+  whole labels), the map's pills back in place to the pixel after a tap outside and after BACK (both sizes), a
+  dismissing tap on a pill that opens nothing (both sizes, with its no-keyboard CONTROL), and the Android setting across two
+  screens. FieldsKeyboardCaptureTests: the capture lane for these
+  fields (TYGAZEN_KB_CAPTURE_DIR). EditMode 232/232, PlayMode 299/0/17.
+
 ## 0.32.4 — 2026-12-13
 
 - THE ON-SCREEN KEYBOARD IS PUT AWAY (BUG-2026-1213-0049, Joe's sign-up on an iPad Air 5). UI Toolkit's text field opens
