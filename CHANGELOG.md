@@ -2,6 +2,31 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.33.0 — 2026-12-14
+
+- GUESTS COUNT ON PLAYERS-ONLINE AND THE MAP (Joe 14 Dec, "map is ALL players"; needs the game center's
+  `POST /api/v1/presence/guest`, hub 1.0.501, live on prod). `TygaZen.Presence.JoinAsGuest(guestId, country, onJoin,
+  gameKey)` counts a player with no Tygazen account: it joins at once and again every `rejoinSeconds` the answer gives (60
+  when it gives none) until `TygaZen.Presence.StopGuest()`. There is no leave call: the guest stops counting when its
+  120 s lease ends. The route is server side only (a `progress` or `full` key, the gate of `POST /api/v1/presence/token`),
+  so a build posts `{ guestId, country }` to the new `GameCenterConfig.presenceProxyUrl` + `/guest` (a BASE, the path
+  after `/api/v1/presence`; the game's player token goes with it, never a key) and your backend adds the key; a gameKey
+  works from editor/server code only. Empty proxy and no key: `presence-guest-not-configured`, no request, the loop
+  stops. `guestId` defaults to one stable id per install (20 of A-Z a-z 0-9, PlayerPrefs `tygazen.presence.guestId`);
+  `country` to the device's region setting (`RegionInfo.CurrentRegion`; invariant or unreadable sends none and the hub
+  counts ZZ), never the player's address. A signed-in Tygazen already counts: for them it does nothing and logs one
+  "[Tygazen] guest presence skipped: player is signed in", and a running loop stops when the player signs in. A 24-hex
+  id is refused on the device (`guestId_is_a_personaKey`), as the hub refuses it. A failed join (500
+  `presence_guest_failed`, 401, 403, offline) keeps the loop and tries again on the same beat; a 400 `guestId_*` stops
+  it. Refusals read on `TygaZen.Presence.LastError` ("http 500 presence_guest_failed"), the last answer on
+  `LastGuestJoin`, the loop's state on `GuestActive`. `GuestPresenceClient` (assembly `TygaZen.Extensions`) is the
+  client underneath, for code that runs its own coroutines.
+- Tests: `GuestPresenceTests` (EditMode: the body, the guestId rules, the per-install id, the region guard, the beat,
+  which refusals stop the loop, the signed-in skip, the answer's parse and its obfuscation exclusion),
+  `GuestPresenceRequestTests` (PlayMode against a stand-in game center: the body and title on the proxy path, the
+  gameKey path, no proxy, the same default id on every join, the signed-in skip and sign-in mid-loop, the rejoin beat,
+  Stop, 400 stops, 500 keeps). `PlayerTokenScopeTests` counts 15 proxy bases.
+
 ## 0.32.5 — 2026-12-14
 
 - SIGN IN WITH A TYPED CODE (UI GDD 13, BUG-2026-1213-0050; needs the game center's `POST /auth/join/code`, hub 1.0.499

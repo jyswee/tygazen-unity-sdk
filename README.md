@@ -308,6 +308,27 @@ heartbeat to send. Your server reads the number from the game center (`GET /api/
 (`no-lobby-channel`, or `transport` with the client's words in `detail`). Do not build the channel name yourself:
 it differs between the QA and production game centers.
 
+### Guests on players-online and the map
+
+A player with no Tygazen account counts once your title joins them (`POST /api/v1/presence/guest`, hub 1.0.501):
+
+```csharp
+TygaZen.Presence.JoinAsGuest();          // a stable per-install id, the device's region; re-joins every rejoinSeconds
+// ...when the guest stops playing, or signs in:
+TygaZen.Presence.StopGuest();             // no leave call: the guest stops counting when its 120 s lease ends
+```
+
+The route is server side only, so a build posts `{ guestId, country }` to `GameCenterConfig.presenceProxyUrl` + `/guest`
+and YOUR backend forwards it to `POST /api/v1/presence/guest` with a `progress` or `full` key, returning the body
+unchanged. A gameKey (`JoinAsGuest(id, country, onJoin, gameKey)`) is for editor/server code only. `guestId` defaults
+to an id kept in PlayerPrefs; pass your own install or session id instead (8 to 64 of `A-Z a-z 0-9 _ -`, never a
+personaKey). `country` defaults to the device's region setting; none is sent when it is the invariant region, and the
+hub counts that guest under `ZZ`. A signed-in Tygazen already counts: `JoinAsGuest` does nothing for them and logs
+"[Tygazen] guest presence skipped: player is signed in". A failed join tries again on the next beat; a 400 `guestId_*`
+stops the loop. Read `TygaZen.Presence.LastError`, `LastGuestJoin` (`expiresAt`, `rejoinSeconds`) and `GuestActive`.
+Refusals: `presence-guest-not-configured`, `guestId_required`, `guestId_invalid`, `guestId_is_a_personaKey`, and the
+hub's as `http <status> <error>` (`http 500 presence_guest_failed`).
+
 It references no realtime SDK: `client` is an `IPresenceTransport`. The sample **Presence over OddSockets** is
 that adapter for `com.oddsockets.unity` 1.1.0 or later, with a one-script example. No key goes in a build: the
 realtime client carries a short-lived player token from your backend, and `me` must be the identity in it
