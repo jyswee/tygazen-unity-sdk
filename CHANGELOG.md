@@ -2,6 +2,14 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.33.5 — 2026-12-15
+
+- THE SDK DRAWS ABOVE EVERY GAME CANVAS (found by unity2godot in Godot, 15 Dec): TygaZenTheme.PanelSortingOrder defaulted to
+  1000, so a game's Screen Space Overlay canvas at 1001..32767 drew over the wizard, the founders wall, the wishlist and the
+  consent card and took their taps. The default is now 32768, one above the highest order a uGUI canvas can take (16-bit);
+  the report sheet and blocked list stay a step above it. A title with a deliberate top-most canvas of its own (a boot
+  ident) still sets PanelSortingOrder lower on purpose.
+
 ## 0.33.4 — 2026-12-15
 
 - ONE UNIT IS ONE POINT ON A DESKTOP TOO (BUG-2026-1215-0001, UI GDD 4): a desktop window no longer scales the wizard,
