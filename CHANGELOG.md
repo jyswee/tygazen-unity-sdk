@@ -2,6 +2,25 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.33.4 — 2026-12-15
+
+- ONE UNIT IS ONE POINT ON A DESKTOP TOO (BUG-2026-1215-0001, UI GDD 4): a desktop window no longer scales the wizard,
+  the founders wall or the wishlist UP. It was a 1280x800 reference matched on height, so 1440x900 drew everything 1.125x
+  and 1920x1080 1.35x (a 56 pill drew 63 or 76). Now one unit is one window point; a window smaller than the reference
+  still shrinks. On macOS the window's scale is measured (Screen.width over the content view's width in points), so a
+  Retina Mac draws one unit as two pixels and a game with Retina support off as one. Windows and Linux: one pixel, as
+  before. The nine Customise tabs were checked at 1280x800, 1440x900 and 1920x1080: they wrap, whole, in at most three rows.
+- THE WIDE WISHLIST MAP AT 44 TAPS, INSIDE THE SAFE AREA (BUG-2026-1215-0002): See all (was 32), Close and Recentre (40),
+  Copy and the fields (42) and the crumbs are 44; a map pill's tap area grows to 44 about its centre (the nearest pill
+  wins between two). Close, the goal card, the crumbs, the node card and the signup panel keep to Screen.safeArea. A
+  phone on its side (900 wide or less and shorter than 3/4 of its width, e.g. 844x390) takes the wide layout with the
+  compact form; the goal card keeps to the band between Close and the panel when the panel reaches up beside it, and a
+  card squeezed under 440 stacks its Next line under the count, whole. The map's Wishlist pill is an action pill: 44 on a
+  phone on its side, 52 upright, 56 on a tablet or desktop (was 46).
+- THE HUMAN CHECK ON CHECK YOUR EMAIL IS PAINTED IN PLACE (BUG-2026-1214-0211): with no resend pass the code step asks
+  for the question; its answer (and a tap on an answer) now fill the question's slot without a Rebuild, so the code field
+  and its keyboard stay. A read the previous screen left in flight no longer stops the code step asking for itself.
+
 ## 0.33.3 — 2026-12-14
 
 - ACTION PILLS AT THE FLEET HEIGHT (UI GDD 5, decided 14 Dec; the numbers Joe signed off in GDD 14.3, now for every
