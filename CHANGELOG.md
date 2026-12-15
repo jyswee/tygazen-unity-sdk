@@ -2,6 +2,40 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.34.0 — 2026-12-15
+
+- THE TYPE SLOTS OF UI GDD 12.3 ("Added 15 Dec", chessingo's BUG-2026-1215-0006). Every default draws what 0.33.5 draws.
+  - `type.heading {family, url}` and `type.button {family, url}`: TygaZenTheme.HeadingFont and ButtonFont, a game can set
+    them in code; null (the default) = Display. HeadingFont draws every Heading-role text that was in the display face
+    (the wizard's headings and its handle lines, the report sheet's and blocked list's headings, the wall's count, the
+    wishlist's headings, node name, goal count and position line); the Title stays in Display. ButtonFont draws every pill
+    that was in the display face (the wizard's pills, the wall's and the wishlist's themed pills); the report sheet's,
+    the blocked list's and the unthemed wall's pills keep the body face they are drawn in. A served family draws in the
+    font the game registered for it (TygaZen.RegisterFont), as display and body do; a game theme's own HeadingFont /
+    ButtonFont wins, and where it leaves one unset a registered served family fills it. A served url (a font file on our
+    CDN) is kept on TitleTheme.HeadingUrl / ButtonUrl for the record; Unity does not load fonts from a URL (GDD 12.7 q3).
+  - `type.bold {title, heading, body, caption, button}`: TygaZenTheme.BoldTitle, BoldHeading, BoldBody, BoldCaption,
+    BoldButton (true, true, false, false, true), each role's BASE weight. At its default a role draws as 0.33.5; set the
+    other way it draws all bold (true) or all regular (false). Deliberate emphasis is not a role and stays bold whatever
+    these say: an error line, a handle (the wizard's handle lines, the wall's, the report sheet's, the blocked list's), the
+    player's own row, a link, a chip. Every text on the founders wall, the wishlist (map and portrait list), the report
+    sheet and the blocked list now carries its type-scale role (the `tz-role-*` class, as the wizard's), so the switch
+    reaches it; the consent card's title and pills take bold.title / bold.button; the wizard's text fields take bold.body.
+  - `type.textShadow` takes `{color, x, y}` beside true / false: TygaZenTheme.TextShadowColor (alpha 0, the default, = the
+    SDK's own shadow) and TextShadowOffset (points, x right, y down). Set, every shadowed text (the headings, the selected
+    chip) takes that colour and offset at its own blur. TitleTheme reads it with the hub's rule: colour `#rrggbb` or
+    `#rrggbbaa`, x and y numbers in -16..16, all three or the whole object is dropped and the default shadow stays; a
+    fully transparent colour draws none. The candy pill's label shadow is Gloss's, not this.
+  - TitleTheme reads the new keys (HeadingFamily / HeadingUrl, ButtonFamily / ButtonUrl, Bold with the booleans only,
+    TextShadowColor / TextShadowOffset); TitleLook.Over maps them. No pill texture (declined in 12.3). No new JsonUtility
+    class.
+- Tests: TypeSlotsTests (PlayMode) shoots every text and pill (font, size, weight, shadow, outline, spacing) on the wizard
+  (each 2D step, the 3D body step, Log in, at 1280x800 and 390x844), the founders wall, the wishlist map and portrait list,
+  the report sheet and the blocked list, with no game theme and with a game theme of its own; the defaults, and every slot
+  written out at its default, match 0.33.5's own shot (Tests/Fixtures/type-slots-0335.txt, recorded on 0.33.5 three times,
+  identical). Each slot then changes only its own role. TitleThemeTests (EditMode) adds the served keys' cleaning and
+  mapping and the theme defaults.
+
 ## 0.33.5 — 2026-12-15
 
 - THE SDK DRAWS ABOVE EVERY GAME CANVAS (found by unity2godot in Godot, 15 Dec): TygaZenTheme.PanelSortingOrder defaulted to
