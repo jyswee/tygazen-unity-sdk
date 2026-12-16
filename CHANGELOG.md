@@ -2,6 +2,17 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.34.2 — 2026-12-16
+
+- A THEME THAT DIMS OVER THE GAME STILL COLOURS THE OPAQUE SCREENS (Cropsicles' BUG-2026-1215-0155, round 2). With
+  `dimOverGame` on, the wizard keeps dimming over the live game, and the wishlist field and the founders wall now take
+  `TygaZenTheme.Background` when the game set it (any value other than the default). Left at the default, they keep
+  their own page as before. New: `TygaZenTheme.TryOpaquePage(out Color)`.
+- The hub's refusals by their words (Cropsicles' BUG-2026-1215-0046): `gamecenter_unavailable` (a game's backend
+  answering 503) reads "Tygazen is busy right now. Try again in a minute." on the wizard's face save and on the
+  report/block sheet; `guest_unverified` on the report/block sheet reads "Confirm your email first: open the link we
+  sent you." (the face save already named it).
+
 ## 0.34.1 — 2026-12-16
 
 - THE WISHLIST FIELD TAKES THE GAME'S THEME (Cropsicles' BUG-2026-1215-0155). A game that passes its TygaZenTheme to Init
