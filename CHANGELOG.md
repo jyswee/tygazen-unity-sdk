@@ -2,6 +2,16 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.34.1 — 2026-12-16
+
+- THE WISHLIST FIELD TAKES THE GAME'S THEME (Cropsicles' BUG-2026-1215-0155). A game that passes its TygaZenTheme to Init
+  now gets the field's page from TygaZenTheme.Background, as the founders wall's backdrop already did, with link rings
+  that show on it (white 16% on a dark page, black 22% on a light one). The saucer and the node colours stay. A theme
+  with dimOverGame has no opaque page to give and keeps the field's own; a title's served look alone is unchanged.
+- The title's served FIELD keys (colors.page, background.kind, wishlist.palette, wishlist.saucer) now also draw under a
+  game's own theme, which has no field keys of its own; the game's chrome (info included) stays the game's. Before, a
+  game theme dropped them all. A game palette (WishlistTreeOptions.colors) still wins whole.
+
 ## 0.34.0 — 2026-12-15
 
 - THE TYPE SLOTS OF UI GDD 12.3 ("Added 15 Dec", chessingo's BUG-2026-1215-0006). Every default draws what 0.33.5 draws.
