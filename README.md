@@ -26,7 +26,7 @@ TygaZen.Clips.ClipMoment("boss_down", -3f, 8f, meta);   // your own window: "it 
 
 1. Add the package via `Window > Package Manager > + > Add package from git URL`, or in
    `Packages/manifest.json`, always pinned to a tag:
-   `"com.tygazen": "https://github.com/jyswee/tygazen-unity-sdk.git#v0.13.0"`
+   `"com.tygazen": "https://github.com/jyswee/tygazen-unity-sdk.git#v0.35.0"`
    Pinning matters: an unpinned URL follows the default branch and will move under you.
 2. Create ONE asset: Assets > Create > Tygazen > Game Center Config. It configures identity, avatars AND clip
    telemetry — there is no second config to create. Set `gameCenterUrl`, your `titleSlug`, and, to turn telemetry on,
@@ -184,6 +184,86 @@ recorder does not restart it, so moments after a return from the background go a
 
 Minimum Unity rises from 2021.3 to 2022.3 (the wizard is UI Toolkit). Delete the old `TygaClipsConfig.asset` — if you
 leave one in Assets with a key in it, the release gate will fail your build, which is the gate doing its job.
+
+## Seats (local multiplayer)
+
+A second player on Player 1's screen (game center FEAT-2026-1217-0026). The rules:
+
+- **P1 stays signed in.** A seat never touches `TygaZenSession`, the renew secret or any PlayerPrefs key of Player 1;
+  it is an object you hold for the session and drop when it ends.
+- **P2 is an invited Tygazen (email code) or a guest.**
+- **A guest match earns nothing:** post nothing for it. A result posted with `guestMatch: true` gets 409 unless the
+  title set `guestMatchEarns`.
+- **Tag results `seating: "same-screen"`.**
+- **A same-country 1v1 earns no country points, but ratings and badges count.**
+
+```csharp
+// An invited Tygazen: the hub mails them a 6-digit code (5 minutes, 3 tries). An address or a handle.
+TygaZen.Seat.EmailCode("kaywren", TygaZen.Session.Player.personaKey, matchId, (seat, resp) =>
+{
+    if (seat == null) { /* resp.reason: Seat.SeatHostUnknown | Seat.SeatSelf, or the human check / cap, as on Login */ return; }
+    ShowSentTo(seat.SentTo);                       // masked; then Player 2 types the code:
+    seat.Redeem(typed, (ok, p2) =>
+    {
+        // ok: p2.handle, p2.personaKey, p2.avatarUrl (when given), p2.returnCode. returnCode is ONE use: send it to YOUR
+        // server, which exchanges it with your title key at POST /api/v1/players/exchange. The exchange says who P2 is.
+        // !ok: p2.reason is Seat.WrongCode (p2.triesLeft), Seat.TooManyTries or Seat.CodeExpired.
+    });
+}, checkToken: check.token, checkAnswer: tapped);   // the human check, exactly as Signup.Login takes it
+
+// A guest: local, no network. guest.Avatar is the stock face (Avatar.Placeholder).
+var guest = TygaZen.Seat.Guest("Blue Fox");        // IsGuest, Callsign
+```
+
+An address with no Tygazen gets the same answer as one with, and nothing is mailed: the code simply never comes. A seat
+raises neither `Events.SignedIn` nor `Events.SignInCode` (they are Player 1's). The hub never gives a seat a renew secret;
+if an answer ever carried one, `Redeem` retires it at the hub at once (`RevokeRenew`) and drops it.
+`GameCenterClient.Login` has an overload with `seatHost` for a client of your own.
+
+## CI mode (unattended runs)
+
+For a build box with no window manager, no browser and no person (Linux standalone, IL2CPP or Mono): start the player
+with `-tygazen-ci` on its command line, or with `TYGAZEN_CI=1` in its environment. `TygaZen.CiMode` is then true and:
+
+- **Nothing opens.** No browser, no URL (`ExternalLinks` logs it instead), no wizard, no consent card. `Signup.Show`,
+  `ShowLogin`, `Resume` and `Edit` hand the CI member to `onDone` with no screen; `Clips.AskConsent` answers no (nothing
+  recorded, nothing kept).
+- **It signs in a QA test member.** `TygaZen.Init` makes one on the hub's QA-only test surface
+  (`POST /api/v1/players/test/member`: an adult throwaway on the reserved test domain) and signs it in exactly as the
+  wizard does: the session, `Events.SignInCode` with the one-use `tz_code` for your server's exchange, then
+  `Events.SignedIn`. The member this box signed in last is signed in again while the hub still knows it
+  (`POST /api/v1/players/test/code`), so a box keeps one member across runs. `TygaZen.Ci.SignIn(done)` asks for it
+  directly; `TygaZen.Ci.LastError` says why when it did not happen.
+- **The key comes from the environment only:** `TYGAZEN_CI_KEY`, a key of your title scoped `players:provision`. It
+  goes to the test surface as `Authorization: Bearer` and nowhere else (never to a join route), and is never logged.
+  Never put it in a file in the repo or the build: the release gate fails a build that contains a key.
+- **QA hubs only.** `GameCenterConfig.gameCenterUrl` must be https and its host must end in `.hq.tyga.dev`
+  (e.g. `https://vipsallowed.hq.tyga.dev`). Against any other hub, prod included, CI mode logs ONE error
+  (`CI mode REFUSED: ... is not a QA hub`), sends nothing and stays signed out (a session kept on the device is set
+  aside, not revoked). The hub's test routes answer 404 off QA as well.
+- **Seats with no person.** `Seat.EmailCode` seats a second test member (made on the test surface, invited by its
+  handle with `seat: { host }`; `handleOrEmail` is not used), and `seat.Redeem` takes its code from
+  `POST /api/v1/players/test/sign-in-code` (the code passed in is not used). A 2-player run needs nobody at a mailbox.
+- **No focus needed.** CI mode sets `Application.runInBackground`; the claim poll, the resend countdown and the
+  wishlist's motion run on real time and keep going with no window focus and with `Time.timeScale` 0.
+
+```bash
+TYGAZEN_CI=1 TYGAZEN_CI_KEY="$QA_PROVISION_KEY" ./MyGame.x86_64 -batchmode -nographics -tygazen-ci
+```
+
+```csharp
+TygaZen.Init(config);                                   // config.gameCenterUrl = "https://vipsallowed.hq.tyga.dev"
+TygaZen.Events.SignInCode += (p, code) => MyServer.Exchange(code);   // as for a person
+TygaZen.Signup.Show(p => StartMatch(p));                 // CI: the test member, no wizard
+TygaZen.Seat.EmailCode(null, TygaZen.Session.Player.personaKey, matchId, (seat, resp) =>
+    seat.Redeem(null, (ok, p2) => AddPlayerTwo(p2)));     // CI: a second test member, no inbox
+```
+
+LINUX STANDALONE is a supported target. `Tests~/LinuxCompile/check-linux.sh` compiles every runtime assembly with the
+Linux player's defines (Mono and IL2CPP) against player UnityEngine assemblies, and scans for a P/Invoke, `UnityEditor`
+or `Application.OpenURL` a Linux player would carry; the EditMode `LinuxPlayerCompileTests` compiles the player scripts
+for StandaloneLinux64 in the editor when Linux Build Support is installed (skipped otherwise, pointing at the script).
+The clip recorder is macOS, iOS and WebGL only: on Linux `ClipMoment` sends the event, without footage.
 
 ## Progress: boards and achievements (read here, award from your server)
 

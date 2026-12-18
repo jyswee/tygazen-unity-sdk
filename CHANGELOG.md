@@ -2,6 +2,217 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.35.0 — 2026-12-18
+
+- THE PAD KEYBOARD SCROLLS INTO VIEW, AND THE DATE OF BIRTH TAKES IT (BUG-2026-1218-0025 follow-up, as @tygaria/tygazen):
+  when the keyboard opens, a column that scrolls (landscape, the seat screens) is scrolled so the whole keyboard, its echo
+  and every row, is in view, as the web scrolls it (nearest); the actions may go above the fold (Start and Done press the
+  primary). Nothing is put aside any more to make room. On a phone on its side the wizard draws the step as one column
+  and the seat screens now scroll the same way (they showed the actions and cut the keys). CLAIM's date of birth (DD, MM,
+  YYYY) opens the numeric keys from a pad, at the same foot, up to each field's length. Capture lanes: Cryst-9 is drawn as
+  its title serves it to a game that registered its font (display "Saranai Game Bold", upper headings, text shadow;
+  `TYGAZEN_CAPTURE_CRYST9_FONT` names the font asset in the host project, since the font is the game's), and the
+  keyboard lane gains `dob-osk`. `SeatScreen.WindowOverride` (test lanes) stands in for the window.
+
+- THE PAD KEYBOARD ON THE SIGN-UP'S FIELDS (BUG-2026-1218-0025, UI GDD 15.3 item 6, aligned with @tygaria/tygazen): the
+  wizard's handle, email (CLAIM, Log in) and code fields opened no pad keyboard. A field activated from a pad (South on
+  it) now opens the seat screens' d-pad keyboard (`PadKeyboard`, drawn as `SeatScreen` draws it, its `tz-osk` names) in a
+  slot at the foot of the step's column, after its actions and links: the numeric keys for the code (a full code submits
+  as typed), the text keys (letters, digits, @ . _ -, no Space) for the handle and the email. South types, East deletes,
+  Start presses the step's primary action, Esc and Done close it (focus back on the field); a key or a tap opens nothing,
+  a physical key typed while it is open closes it and the field takes the keys. The card is drawn again around it, so it
+  stays open through a redraw (focus on the same key) and closes on a new step. Room for it: a landscape column that
+  cannot hold the actions and the keys puts what leads it aside (the echo on the keyboard shows the field); in portrait the
+  band above the actions opens on the field's row; a phone on its side draws the step as one column (the actions stay in
+  view and the fold covers the key rows below it, which the d-pad scrolls to). Keys 44 points and up (52 on a desktop).
+  Tests: WizardPadKeyboardTests (handle, email on CLAIM and Log in, code, at 390x844, 844x390 and 1280x800; the controls);
+  the keyboard capture lane gains handle-osk, claim-osk, login-osk and code-osk, `TYGAZEN_KBD_CAPTURE_SIZES` (desktop,
+  phone, phone-landscape) and `TYGAZEN_KBD_CAPTURE_THEMES` (default, cryst9, candy).
+
+- A SPACE ON THE CALLSIGN'S PAD KEYBOARD (BUG-2026-1218-0012, aligned with @tygaria/tygazen): a guest's callsign
+  defaults to "GUEST 2", but the pad keyboard on it was the text layout, which has no space, so a pad player who deleted
+  the default could not type it back. The callsign now opens a "callsign" layout: `PadKeyboard.Callsign` /
+  `CallsignWide` are the text keys in the same order, then a row of one `PadKeyboard.Space` key ("space") the full width
+  of the keyboard, drawn like the other keys with the word Space on it (tooltip `SpaceLabel`). `Types("callsign", ...)`
+  takes "space" and " "; `Apply(v, "space", "callsign")` appends a space; the text and numeric layouts still type none.
+  The code stays numeric, the handle / email stays text, the physical keyboard is unchanged; keys stay 44 points and up
+  (the wide keyboard with its sixth row fits a 390-point-tall screen). The seat capture lane gains `guest-osk` and
+  `TYGAZEN_SEAT_CAPTURE_THEMES` (default, cropsicles, cryst9).
+
+- THE CONTRAST LEFTOVERS (BUG-2026-1218-0004, aligned with @tygaria/tygazen): (1) a part's pill in the portrait list:
+  its SOON (dream #b34fff on the world pill's #4a432f, 2.56:1 in every look) and its count take `OnPage` with the pill's
+  fill as the surface (else the pill's ink, nodeText; else near-white / near-black): SOON is white there, 9.81:1.
+  (2) The wishlist's and the founders wall's filled button (WISHLIST, JOIN THE WISHLIST) keep the signed-off pill ink
+  (Unity 0.31.0, BUG-2026-1212-0023; UI GDD 15.5: a title's look is untouched until it opts in): AccentPillInk with its
+  dark outline where a light label needs one, as every wizard pill. Cryst-9's white on #1f9eeb (2.94:1 on the fill) is
+  white with the #166fa4 outline (5.48:1 against it); Cropsicles' white on #3ec43e is white with the near-black outline
+  (18.73:1); the default red keeps its white with no outline (4.80:1). No dark-label nudge on these screens.
+  (3) The crumbs' "›" is decoration (WCAG 1.4.3): line colour kept, named `tz-wishlist-crumb-sep`, not focusable, never in
+  NavFocus's order, never hit (the SDK has no screen-reader label path). (4) The founders wall already reads on its cards
+  in every look (unchanged, pixel-identical). Tests: WishlistPortraitTests + 3 (own fill in the shipped palette, default,
+  Cryst-9, red and a Cropsicles green, an outlined label read against its outline as the wizard's contrast check does,
+  and each filled button asserted AccentPillInk with AccentPillOutline present where the ink fails on the Accent; the SOON
+  and pill-ink controls; the separator); the card-text test's near-white / near-black exception removed;
+  WishlistTreeTests / FoundersWallTests assert AccentPillInk and its outline.
+
+- TEXT ON A CARD READS ON THE CARD (BUG-2026-1218-0003; @tygaria/tygazen theme.js `onPage` with the card as the
+  surface): in the default theme and a served look whose accent is its page red, a category's harvester count ("3") sat
+  in the field's lime on the white card, 1.35:1. Card text on the wishlist now takes `WishlistTreeScreen.OnCard`: the
+  same rule as `OnPage` (which now takes the surface and the ink: `OnPage(fg, min, surface, ink)`), on the card (the panel,
+  drawn opaque): its own colour when it reads at 4.5:1, else the card's ink (Ink), else near-white / near-black. Taken by
+  the goal card's count, gate and See all, the node card's badge, name, meta number, tags and your own name, the signup
+  card's heading, backed node, place, messages and branch number, an open category's name, count and Soon, and the
+  crumbs' current one, as the web SDK. No new theme slot. Every one already reads in the shipped palette, Cryst-9 and
+  the served red look, so those draw as before; the default theme and the red look change only that count (to Ink,
+  18.7:1). The founders wall holds its text at 4.5:1 on its card already (FromTheme) and is unchanged.
+
+- CLIP MARKERS ON LINUX (FEAT-2026-1217-0027 item 5, nitrorenegade; a Linux recorder comes later): on a Linux player, or
+  in CI mode, with a marker file named, each `ClipMoment` appends one JSON line to it and flushes, for your ffmpeg cut:
+  `{"at":"2026-12-18T09:15:02.481Z","t":312.507,"moment":"boss_down","game":"cropsicles"}` (`at` the wall clock, UTC,
+  ISO 8601 with ms; `t` seconds since startup, `Time.realtimeSinceStartupAsDouble`; `moment` the name; `game` the title
+  slug). The file: `TygaZen.Clips.MarkerFile`, else `-tygazen-clip-markers <path>`, else `TYGAZEN_CLIP_MARKERS`; reading
+  `MarkerFile` answers the one in use. Created when missing; a missing folder is one error in the log (once per path) and
+  never a crash. Nothing is sent in that mode (no event, no footage). Without a file, or on another platform outside CI
+  mode, `ClipMoment` is unchanged.
+  - Tests: PlayMode ClipMarkersTests (5): lines in call order in a file it creates, flushed at once, nothing sent; the
+    missing folder (one error, no throw, marked once the folder exists); no file named (nothing written; control: the
+    event reaches the stand-in backend); Linux or CI mode only; the API / argument / env order and the line's shape.
+
+- RENDER ON DEMAND (FEAT-2026-1217-0027 item 3, agreed with nitrorenegade, for unattended screenshot gates on Linux GPU
+  boxes): `TygaZen.Ci.Render(screen[, done])` draws one Tygazen screen from built-in fixture data with NO network;
+  `TygaZen.Ci.RenderScreens` lists them (login, login-check, spawn, customise, edit, handle, claim, code, founders,
+  wishlist-map, wishlist-portrait, consent, report, blocked), `TygaZen.Ci.ClearRender()` takes it down, a new Render
+  replaces it. From the command line: `-tygazen-render <screen>[,<screen>...|all]`, `-tygazen-render-out <dir>` writes
+  `<dir>/<screen>.png` per screen (ScreenCapture), `-tygazen-render-quit` quits at the end (exit code 1 when a screen was
+  refused or unknown). Only in CI mode (`-tygazen-ci` / `TYGAZEN_CI=1`) or in the Editor: in a normal player build, and
+  for an unknown name, one error in the log and nothing drawn.
+  - The fixtures are the capture lanes' own, now in one place (`CiFixtures`, Runtime/Wizard/CiRender.cs; KeyNavCaptureTests
+    serves them too): the Cropsicles tree, a three-founder wall (whose shape the capture lane had wrong: it drew "could
+    not be read"), the human check, joe_farmer and example.com addresses; made-up personaKeys, no key, no real member, no
+    avatarUrl (so no image fetch).
+  - No network: the wishlist, the founders wall and the blocked list take the fixture in place of the hub read (an
+    internal `fixture` on each); the wizard's human check answers from it and CHECK YOUR EMAIL polls nothing while a
+    render is up; the wishlist keeps the layout named (map or portrait) whatever the window's shape.
+  - Tests: PlayMode CiRenderTests (5): all 14 screens drawn with every base pointed at a counting stand-in hub that sees
+    nothing (control: the same hub sees the tree read when the wishlist opens normally), an unknown name (one error,
+    nothing drawn), the refusal outside CI mode and the Editor (control: CI mode on draws), the command-line run writing
+    a PNG per screen drawn, the arguments read.
+
+- THE WISHLIST PORTRAIT'S PAGE TEXT READS ON THE PAGE (BUG-2026-1217-0101): in the default theme the page is the accent
+  red, and the kicker (WISHLIST NOW), the heading (Join the wishlist) and the lead sat straight on it in Heading and Muted,
+  the colours made for the card: red on red. Text drawn on the page, not on a card (those three and the resting line),
+  now takes `WishlistTreeScreen.OnPage`: its own colour when it reads on the page (4.5:1 body, 3:1 a large heading), else
+  the theme's on-accent ink (`AccentInk`, white on the default red, 4.8:1), else near-white or near-black
+  (`TygaZenTheme.InkOn`). No new theme slot. A look whose page text already reads is unchanged: Cryst-9's portrait, the
+  founders wall and the wishlist map are pixel-identical before and after (the map and the wall draw no text on the
+  page; every line is on a card). The web portrait draws the same three in its card tokens too; its default page is dark.
+  - Tests: PlayMode WishlistPortraitTests + 2 (every text whose nearest opaque surface is the page, in the default theme,
+    Cryst-9's cyan, Cropsicles' candy and Cropsicles' own look; the passing colour kept, AccentInk on the default red).
+
+- KEYBOARD (AND PAD) ON EVERY TYGAZEN SCREEN (UI GDD 15.3 items 1-10, FEAT-2026-1217-0078, Cropsicles desktop): the one
+  focus manager (`NavFocus`) is now on every screen a game can open, not only the seat screens, the report sheet and the
+  blocked list. No new navigation: the same order, ring, keys, pads and pad keyboard.
+  - Log in / join and every step: Log in (the email or handle), SPAWN, MAKE IT YOURS and its nine tabs, the Body step, PICK
+    YOUR HANDLE (and the flag grid with its search), CLAIM, CHECK YOUR EMAIL (the six boxes), DONE, the Reveal, and the
+    edit visit (`Signup.Edit`: the face builder with SAVE). The first focus is the step's field (Log in and CLAIM open with
+    the email focused, so typing goes straight in; the handle; the code), else its primary pill; on a touch device never
+    a field (that would raise the keyboard unasked). A redraw keeps focus on the same control (a picked tab, cell, swatch,
+    answer); closing the flag grid goes back to the flag field; a new step takes its first focus.
+  - The founders wall (first focus: its wishlist button; Esc / East close it), the wishlist map (its pills are reached by
+    their names; Enter opens one as a tap does) and the portrait list (a row keeps focus when the list is redrawn), both
+    with the signup card (first focus: its button; on a folded card Enter opens the form with the email focused), and the
+    GameKlipz consent card (first focus: Clip my moments; Esc / East is No thanks). Built into the game's own tree they
+    drive only while focus is inside them, as before.
+  - Item 8: Enter in a single-line field presses the step's primary (SEND SIGN-IN LINK, SEND MAGIC LINK, THAT'S ME, SIGN
+    IN, the wishlist's button), at once, and keeps a desk's field focused for the next try (an on-screen keyboard still
+    ends its edit). A multi-line note keeps Enter for its new line (it was taken on the report sheet). Cmd / Ctrl+V of a
+    whole code replaces the boxes wherever the caret was (`WizardController.CodeEdit`: "482-913" over "12" is 482913, not
+    124829) and a full code submits; the seat code step too.
+  - Item 9: the human check answers only to the person's own click / tap, Enter / Space / South on the focused word, or
+    the number keys 1-9 in reading order (`NavOptions.onNumber`, never while a field has focus). Focus moving onto a word
+    answers nothing. The seat invite's check too.
+  - Esc is BACK on every screen even with a field focused at a desk (a focused field is not a keyboard; only a drawn
+    on-screen keyboard goes first: `SoftKeyboard.Showing`), on the wizard, the wishlist and the report sheet.
+  - `NavFocus`: a scrolling region (a grid of faces, the flags, a list) is one block in the order, ordered inside by where
+    things are laid out in its content, so scrolling never reshuffles Tab; the ring's layer comes back after a screen
+    redraws its root; a hidden or not-yet-shown primary is never pressed; `FocusFirstLaidOut` waits for the first layout;
+    the event system's own submit and our key press one control once a frame, never twice.
+  - Existing screens keep their look; the ring shows only after a key or a pad.
+  - Tests: EditMode NavPageTests + 4 (Enter / note / button, a put-away primary, the number keys, the pasted code);
+    PlayMode KeyNavScreensTests (11: first focus, Tab = drawn order, Enter submits, Esc goes back, the paste, the human
+    check, per screen); capture lane KeyNavCaptureTests (`TYGAZEN_KBD_CAPTURE_DIR`: each newly wired screen with the
+    ring on its first focus, default theme and Cryst-9's cyan, desktop and phone).
+
+- THE SEAT SCREENS, CONTROLLER NAVIGATION, FULL-SCREEN PAGES (UI GDD 15.1-15.3, approved by Joe 17 Dec on the web
+  captures, @tygaria/tygazen 443b07a; FEAT-2026-1217-0026, Cryst-9 FEAT-2026-1217-0020, Cropsicles FEAT-2026-1217-0006):
+  - `TygaZen.Seat.Show(hostPersonaKey, seatIndex, device, theme, done[, sessionId, returnUrl])` draws A choose (I HAVE A
+    TYGAZEN / PLAY AS GUEST), B invite (handle or email, the human check, `Seat.EmailCode`), C the 6-digit code (the
+    13.1 step on the wizard's own code state, 5 minutes, 3 tries, `Seat.Redeem`), D seated (avatar + handle, or a guest
+    callsign, 12 characters, default `GUEST 2`), each headed PLAYER 2 (3, 4), in the 15.2 words (`SeatCopy`, the flow
+    `SeatFlow`, the screen `SeatScreen`, also `SeatScreen.Build` into the game's own tree). `done` gets a `SeatResult`:
+    the one-use `returnCode` for your server, a guest seat, or cancelled. CI mode seats a test member with no screen.
+  - One focus manager (`NavFocus`, `Runtime/Wizard/TygaZenNav.cs`): order by where things are drawn, Tab / arrows /
+    Enter / Space / Esc = BACK, pads (d-pad and stick, 0.5 deadzone, 180 ms repeat; South / East / Start) from the
+    Input System when the project uses it (`ENABLE_INPUT_SYSTEM` with com.unity.inputsystem, `TYGAZEN_INPUT_SYSTEM`
+    version define) else the legacy Input Manager (`NavPads.Legacy` maps its joystick buttons per platform), `device`
+    so only the player's own pad drives a screen, the `FocusRing` token at 3:1 shown only after a key or pad, and the
+    pad keyboard (`PadKeyboard`: numeric for the code; letters, digits and @ . _ - for a handle). Wired into the seat
+    screens, the report sheet and the blocked list (focus moves only on the first key or pad press there).
+  - Full-screen page mode (`TygaZenPage`): theme slots `Page`, `PageImage`, `PageScrim` (default 40% of the page),
+    `FocusRing`; served `colors.pageScrim` / `colors.focusRing` read. The column follows the window (phone less 16 a
+    side, tablet 560-720, desktop 40% clamped 640-960) and so does the tier. Applied to the seat screens; every
+    existing screen keeps its look.
+
+- CI MODE FOR UNATTENDED RUNS (FEAT-2026-1217-0027, nitrorenegade's Linux build boxes: no window manager, no browser, no
+  person). `TygaZen.CiMode`, on by `-tygazen-ci` on the command line or `TYGAZEN_CI=1` (`TygaZen.Identity.TygaZenCi`).
+  - `TygaZen.Init` signs in a QA test member from the hub's QA-only test surface (`POST /api/v1/players/test/member`;
+    the box's last member again by `/test/code` while the hub knows it), with the key from `TYGAZEN_CI_KEY` only
+    (`players:provision`, Bearer, never logged, never sent to a join route); it raises `Events.SignInCode` (the
+    `tz_code`) and `Events.SignedIn` as the wizard does. `TygaZen.Ci.SignIn(done)`, `TygaZen.Ci.LastError`,
+    `TygaZen.Ci.SignedIn`. New `QaTestClient` (test/member, test/code, test/sign-in-code).
+  - No browser, URL, wizard or consent card: `Signup.Show` / `ShowLogin` / `Resume` / `Edit` hand the CI member back
+    with no screen; `Clips.AskConsent` answers no; URLs go through the new `ExternalLinks.Open` (CI: logged, not
+    opened; a Linux player also logs it). `Application.runInBackground` is set.
+  - REFUSES any hub that is not QA: `gameCenterUrl` must be https with a host ending in `.hq.tyga.dev`
+    (`TygaZenCi.IsQaHub`, decided in `TygaZenCi.Refusal`). Otherwise ONE error in the log, nothing sent, signed out
+    (`TygaZenCi.NotQaHub`; no key: `TygaZenCi.KeyMissing`).
+  - Seats: in CI mode `Seat.EmailCode` seats a second test member (invited by its handle with `seat.host`) and
+    `seat.Redeem` takes the code from `POST /api/v1/players/test/sign-in-code`, so a 2-player run needs no person.
+- LINUX STANDALONE (Mono and IL2CPP) is a supported target. Audit of Runtime/: no `UnityEditor` outside
+  `#if UNITY_EDITOR`; the platform P/Invokes are in the Apple / WebGL plugin assemblies (left out of a Linux player) or
+  under `UNITY_STANDALONE_OSX`; the one `Application.OpenURL` (the founders wall's wishlist button) now goes through
+  `ExternalLinks.Open`. New `Tests~/LinuxCompile/check-linux.sh` (the scripting-define compile check: the Linux
+  player's defines, player UnityEngine assemblies, plus a P/Invoke / UnityEditor / OpenURL scan) and EditMode
+  `LinuxPlayerCompileTests` (compiles the player scripts for StandaloneLinux64 when Linux Build Support is installed).
+- FOCUS-INDEPENDENT: with `Application.runInBackground` on, the wishlist field keeps its ambient frames and clock with
+  no window focus (it paused on focus loss before, which an unattended box never has); a pause still holds it. The
+  claim poll, the resend countdown and every SDK timer were already on real time (`WaitForSecondsRealtime`,
+  `realtimeSinceStartup`, `unscaledTime`), so neither focus nor `Time.timeScale` stops them.
+- Tests: PlayMode CiModeTests (detection, the QA-hub rule, the refusal against four non-QA URLs with nothing sent,
+  no key, sign-in with the env key and no screen, re-sign-in of the box's member, a CI seat end to end against a
+  stand-in game center), FocusIndependenceTests (unfocused + timeScale 0: the claim poll and the resend countdown
+  advance, a claimed poll lands), WishlistTreeTests `Unfocused_with_runInBackground_the_field_keeps_drawing`.
+
+- SEATS (LOCAL MULTIPLAYER), game center FEAT-2026-1217-0026, the same names as the JS SDK's `TygaZen.Seat`:
+  - `TygaZen.Seat.EmailCode(handleOrEmail, hostPersonaKey, sessionId, done(seat, resp), returnUrl, checkToken,
+    checkAnswer)` posts `/auth/join/login` with `seat: { host }`; a seat (`Poll`, masked `SentTo`, `SessionId`, kept on
+    the seat and never sent) or null with the refusal in `resp`: `Seat.SeatHostUnknown`, `Seat.SeatSelf` (field
+    `seat`), or the human check and the cap as on `Login`. New overload `GameCenterClient.Login(..., seatHost, done)`.
+  - `seat.Redeem(code, done(ok, Seat.Redeemed))` posts `/auth/join/code`: `handle`, `personaKey`, `avatarUrl` (when
+    given) and `returnCode`, one use, for your SERVER to exchange at `POST /api/v1/players/exchange`. A refusal keeps
+    `reason`: `Seat.WrongCode` (`triesLeft`), `Seat.TooManyTries`, `Seat.CodeExpired`. Nothing is stored and Player 1's
+    events are not raised; a `renewSecret` in an answer (the hub sends none for a seat) is revoked at once and dropped.
+    `GameCenterClient.CodeResp` gains `seat` and `playerAvatarUrl`.
+  - `TygaZen.Seat.Guest(callsign)`: local, no network; `IsGuest`, the callsign, and `Avatar` = the stock face
+    (`Avatar.Placeholder`).
+  - The rules (README "Seats (local multiplayer)"): P1 stays signed in; P2 is an invited Tygazen (email code) or a
+    guest; a guest match earns nothing (post nothing; `guestMatch: true` gets 409 unless the title set
+    `guestMatchEarns`); tag results `seating: "same-screen"`; a same-country 1v1 earns no country points, but ratings
+    and badges count.
+  - Tests: EditMode SeatAnswerTests (the answer mapping, every refusal, a guest with no network); PlayMode SeatTests
+    against a stand-in game center (seat.host on the wire, no renew secret, the defensive revoke, the refusals, a guest
+    sends nothing, Player 1's PlayerPrefs keys and renew file unchanged after a seat redeem).
+
 ## 0.34.2 — 2026-12-16
 
 - A THEME THAT DIMS OVER THE GAME STILL COLOURS THE OPAQUE SCREENS (Cropsicles' BUG-2026-1215-0155, round 2). With
