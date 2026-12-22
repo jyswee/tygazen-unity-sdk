@@ -26,7 +26,7 @@ TygaZen.Clips.ClipMoment("boss_down", -3f, 8f, meta);   // your own window: "it 
 
 1. Add the package via `Window > Package Manager > + > Add package from git URL`, or in
    `Packages/manifest.json`, always pinned to a tag:
-   `"com.tygazen": "https://github.com/jyswee/tygazen-unity-sdk.git#v0.35.0"`
+   `"com.tygazen": "https://github.com/jyswee/tygazen-unity-sdk.git#v0.35.1"`
    Pinning matters: an unpinned URL follows the default branch and will move under you.
 2. Create ONE asset: Assets > Create > Tygazen > Game Center Config. It configures identity, avatars AND clip
    telemetry — there is no second config to create. Set `gameCenterUrl`, your `titleSlug`, and, to turn telemetry on,

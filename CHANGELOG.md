@@ -2,6 +2,21 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.35.1 — 2026-12-22
+
+- THE REVEAL SHOWS THE WHOLE BODY FROM THE FIRST FRAME (BUG-2026-1221-0055, Cropsicles at 1920x1080): the Reveal's
+  camera is the Body step's fit over everything the Reveal draws, held from the first frame to the last: the flat face,
+  the cubes' flight (they pop toward the viewer), the idle body all the way round and the Wave with its raised arm; the
+  body is centred so the margin is even. The zoom onto the face and the pull back from it are gone (they framed the body
+  too large at 0.4, 1.6 and 2.8 s). The Body step's own fit is unchanged. On a phone held upright the Reveal's size target
+  is 0.63 of the tile (was 0.70: the whole body with the wave in a square tile measures 0.641 at its least); desktop and
+  tablet keep 0.70. A handle check that answers after the step moved on, or after the handle changed, is dropped: a late
+  "Taken. Try another." no longer draws under the Reveal, and a late "free" no longer sends the wizard back to CLAIM.
+
+- THE BODY STEP'S LINE IS BALANCED (BUG-2026-1221-0056): its explainer is one line when it fits the tile's foot, else two
+  lines broken at the sentence end that balances them ("Your face, in 3D." / "Drag to turn. Pick the rest."), else at the
+  balancing word gap, never one word alone on a line (it read "...Pick the" / "rest." at 1920x1080 and 2560x1440).
+
 ## 0.35.0 — 2026-12-18
 
 - THE PAD KEYBOARD SCROLLS INTO VIEW, AND THE DATE OF BIRTH TAKES IT (BUG-2026-1218-0025 follow-up, as @tygaria/tygazen):
