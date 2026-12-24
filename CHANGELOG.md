@@ -2,6 +2,159 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.36.0 — 2026-12-24
+
+- SIGN IN SAYS USERNAME (BUG-2026-1224-0839, Joe 24 Dec): the log-in field is labelled "Username or email", the lead
+  names the username, and an entry that is neither reads "Enter your username or your email". Nothing else changes: the
+  game center already took a username (3-20 of a-z 0-9 _, a leading @ allowed) or an email on both sign-in doors.
+- LOADING SKELETONS (FEAT-2026-1224-0160, Cropsicles 24 Dec; the same as @tygaria/tygazen 0.42.0).
+  - THE WISHLIST: from the moment the screen is composed until the first tree answer is drawn (or the resting line, or
+    the words' 1.5 s, as the web's data-copy="wait"), a faint field lies over the view (`WishlistTreeScreen.SkeletonName`,
+    "tz-skeleton", takes no input): on the map three ring outlines and a small filled centre round the middle in the
+    look's line colour, in portrait five row bars in the column instead; on both the goal card's two bars and the join
+    panel's bars (kicker, heading, a line, two fields, the pill in the accent). The real goal card and panel wait under
+    it, hidden. It was an empty box until the answer. A Redraw mid-boot (the title's look) composes it again.
+  - THE FOUNDERS WALL: the count is a bar the count's height and 4.5 times its size wide (`tz-count-skeleton`), the label
+    empty, until the first read answers or fails; it was "…". On one glass (a themed wall) the 12 skeleton cards have no
+    fill, so each holds a faint fill bar in the cell line colour.
+  - THE BARS PULSE their opacity 0.35 to 0.7 over 1.2 s and hold still at 0.5 under reduced motion: the wishlist's
+    `reducedMotion` (now documented), and the new `FoundersWallOptions.reducedMotion` (default false; TygaZenTheme's
+    ReducedMotion holds it too). Laid out by styles alone: nothing reads a size.
+  - Tests: LoadingSkeletonTests (5: the map's and the portrait's skeleton while the read is held and gone after the
+    answer, the resting path, the wall's count bar before the read and the count after, reduced motion holds the bars
+    still over 1.5 s with a pulsing control).
+  - THE SKELETON STANDS WHERE THE REAL CARDS WILL (the sign-off captures, 24 Dec): full screen, the skeleton's goal card
+    lay over Close (portrait: the column started at the top; the map on a narrow screen: a centred 60% card). The skeleton's
+    cards now follow the real cards laid out under them: portrait from where the header starts, under the top bar; the map's
+    goal card in the real card's band (beside Close when narrow) and its panel at the real panel's left and width. The map's
+    rings draw smaller, whole, 16 inside a view narrower than them. Nothing the skeleton stands for showed beside it before
+    or after (no goal card words, panel frame, count, See all or crumbs). Tests: LoadingSkeletonTests 8 (the full-screen map
+    at 1280x720 and 390x844 and portrait at 390x844: only Close's words beside the skeleton, the goal card clear of Close,
+    the cards on the real ones, every bar and the rings 16 inside the sides); LoadingSkeletonCaptureTests (the capture lane,
+    TYGAZEN_SKELETON_CAPTURE_DIR).
+
+- THE FOUNDERS WALL AND THE WISHLIST, CROPSICLES' 23 DEC FINDINGS (unity-demo-game; the same in @tygaria/tygazen where the
+  web draws it).
+  - ONE GLASS LAYER (BUG-2026-1223-0932, 0933 its duplicate): in a game's theme the founders panel under the grid drew
+    the theme's Field and each founder its CellBg, two darker panels inside the framed glass. Both draw no fill now
+    (`FoundersWallScreen.OneGlass`): the frame's glass runs edge to edge and a founder keeps its CellStroke hairline. The
+    texts already read on the frame's Panel. A wall whose colours the title sets (`FoundersWallOptions.colors`) is unchanged.
+  - BACK ON THE WALL (BUG-2026-1223-1042): Escape, Android's back and a pad's cancel did nothing on the wall when nothing
+    in it had focus (the wishlist got this in 0.32.5, the wall did not). New `FoundersWallScreen.SystemBack()`: the wall
+    shown full screen closes, once a frame; Esc and the event system's cancel reach it from the wall's root, and the
+    legacy Input Manager's Escape (Android's back key) is polled as the wishlist's is. Built into the game's own UI
+    (`Build`) it does nothing: that back is the game's.
+  - A FAILED READ KEEPS THE LAST WALL (BUG-2026-1223-0935; UI GDD 6.2 offline: the last copy): the wall read "--" over an
+    empty band. The first page of the last answer the game read for the title (in memory, per game center, title and
+    test mode; never stored) now opens the wall at once while it is read again, and a read that fails keeps the wall
+    drawn with the reason and Retry over it (`tz-founders-stale`). With no wall read yet the count and its noun step
+    aside (never "--", Q9) and the reason and Retry show as before. A Reload with a wall drawn keeps it until the answer.
+  - A FACE WAITS AS THE HANDLE'S INITIAL (BUG-2026-1223-0935): a founder's ring was empty for about 5 s while its
+    picture loaded (and for good with none); it now holds the handle's first letter in the Heading face, Muted, until
+    the picture lands (WizardScreen.NeighbourRow's tile: never an invented face).
+  - 16 FROM THE EDGES (BUG-2026-1223-0934, UI GDD 4): the wall's frame on a phone sat 8 from the screen's edges, now 16
+    (two founders a row still fit at 390x844); the wishlist's signup card sat 12 from the window's right and bottom,
+    now 16 (`WishlistTreeScreen.SignupEdge`; the web's card sits 16 to 19 from them), and 12 above a keyboard as before.
+  - NO GLEAM ON THE WISHLIST'S AND THE WALL'S PILLS (BUG-2026-1223-0931): under `Gloss` their pills (WISHLIST, SEE ALL,
+    CLOSE, Copy, Recentre, Join the wishlist, Show more) drew a white bar across the top; the web SDK's wishlist and wall
+    never drew one, and the title's look has none. Gloss keeps the darker ring and the label's soft drop there. The
+    wizard's pill is unchanged.
+  - CLOSE WIDENS ITS PILL (BUG-2026-1223-0930): the wall's and the wishlist's CLOSE label took 64-72% of its pill (72.7%
+    measured at 1280x720 and 1920x1080 in Cropsicles' theme). Once laid out, the pill's side padding grows until the label
+    is at most 62% of its width (`FoundersWallScreen.FitLabelShare`, `LabelShare`); the word is never shrunk or cut.
+  - THE MILESTONE BAR FILLS TOWARD THE NEXT MILESTONE (BUG-2026-1223-0936): it filled toward the last one (68 of 25,000
+    on prod: 0.27%, an empty bar under "Next: ... at 1,000"); now toward the one its line names (6.8%), full once every
+    milestone is reached (`WishlistTreeScreen.GoalFill`). The served goal copy itself is the hub's (fixed there).
+  - Tests: CropsiclesWallWishlistTests (9: BACK with nothing focused and twice in a frame, built-in control; the kept
+    wall with Retry, no "--" with none; the initials; the frame at 390x844; no gleam and CLOSE at most 62% at 1280x720 and
+    1920x1080 on the wall and the wishlist; the signup card at 16; the bar's fill). FoundersWallCaptureTests also
+    captures the wall opened again while its read fails (`founders-unity-failed-<size>.png`).
+
+- THE REVEAL'S BODY HOLDS 0.70 OF THE CARD IN A SQUARE TILE (the Godot port's 1/30 s sampling found 0.698 at 820x1180,
+  at exactly 2.000 s: the cubes' flight with the body's back to the camera; the test's 0.25 s grid stepped over it).
+  The Reveal's fit is bound by width in a square tile (a tablet or phone in portrait, a phone on its side), and that
+  width was the cubes' pop toward the viewer as the body turns (0.909 of the frame; the body and the wave 0.80), so the
+  body got 0.865 of the height; at yaw 180 the toes and brim turn away and it projects 4% shorter. The fit now brings
+  the cubes' width to `BodyPreview.CubeFill` 0.94 of the frame; the body, the wave, the flat face and every height keep
+  Fill 0.91 (one rule: limit = max(body box w, body box h, cubes' h, cubes' w x 0.91/0.94)). The camera still holds from
+  the first frame; no face zoom. Least body share, seeked every 1/60 s / every played frame: 820x1180 0.717/0.718 (was
+  0.695/0.699), 390x844 0.659/0.659 (gate 0.63), 844x390 0.754/0.756, 1280x800 and 1920x1080 0.717/0.718 (unchanged,
+  bound by height). Least margin inside the tile: 0.027 in the square tiles (was 0.042; gate 0.02), 0.044 on desktop.
+  Tests: WizardSpaceTests.Reveal_body_is_70_percent_of_the_card samples every frame of the morph and also seeks it
+  (MorphReveal.Apply with the clock held) every 1/60 s from 0 to 3.2 s; both are gated. Reveal_body_inside_the_card
+  now also runs at 820x1180 and 844x390.
+
+- A SERVED PAGE NO LONGER SWITCHES OFF dimOverGame (UI GDD 15.1, Joe 22 Dec, Tygaria FEAT-2026-1221-0124; the web SDK's
+  pageKeys already behaves this way). Any title may choose the card over the dimmed game. When the game's own theme sets
+  `TygaZenTheme.dimOverGame` (on `TygaZen.Theme` after an Init with no theme, so the served look applies), it now holds
+  when the title serves a look: a served `colors.page` sets the theme's Background but leaves dimOverGame alone, so the
+  wizard and the seat screens draw the dim (black at dimAlpha) with the card in the served `colors.card`. Without
+  dimOverGame the served `colors.page` fills the page, as before. The report sheet and the blocked list keep their
+  see-through dim (unchanged). No new key. Test: DimOverServedTests (390x844 and 1280x800, wizard and seat).
+
+- THE ADOPTED GUEST, ITS REFRESH, "NOT YOU?" AND DELETE MY ACCOUNT (hub FEAT-2026-1209-0077, the same surface as
+  @tygaria/tygazen d80c6e5 and Godot; methods only, no new UI). `TygaZen.Session.AdoptGuest(GuestAnswer)` keeps the
+  hub's POST /api/v1/players/guest answer (your server's; `GuestAnswer` maps its fields by name and is never renamed in
+  the shipped DLL) in memory only, never PlayerPrefs or a file; it answers false, and changes nothing, for null,
+  `guest` not true or no `signupToken`. `TygaZen.Session.Guest` is an `AdoptedGuest` { PersonaKey, Handle, ExpiresAt }
+  or null, never the token; `IsGuest` is unchanged. The wizard's claim and `Client.Claim` send the adopted token as
+  `guest` when `GameCenterConfig.guestToken` is empty (an explicit one still wins); a claim that goes through, a claimed
+  poll or code, and a sign-in clear it. `TygaZen.SetGuestRefresh(Action<Action<GuestAnswer>>)`: a claim that sends the
+  ADOPTED token asks it first when the token has under 60 s left, and once more, with one retry, when the hub answers
+  400 `field` guest, `reason` expired (the hub checks the guest before the human check, so the answer goes again).
+  Never on another reason, never for an explicit `guestToken`, never a loop; no hook, a hook that throws, a null or
+  refused answer, a second refusal, or no answer within 15 s (the SDK's request timeout; a late answer is ignored)
+  leave the hub's message as the claim's answer. `TygaZen.Session.NotYou()`: `SignOut()` exactly (session, renew secret
+  retired at the hub, unopened link, kept face and look) with `LastPlayer` forgotten first; `Events.SignedOut` is raised
+  once, by SignOut, when a member was signed in. `TygaZen.Account.OpenDelete()`: opens `<gameCenterUrl>/account/delete`
+  (the base every game center call uses; nothing opened in CI mode) and answers the URL; it does not sign out.
+  Tests: AdoptGuestTests (13).
+- "PREFER NOT TO SAY" IS A PICK (BUG-2026-1221-0166, found by the Godot port): picking it left the country field reading
+  "Pick your flag" in muted ink, and the flag grid marked its cell before any pick, because both read an empty country.
+  `WizardController.CountryPicked` is set by any grid cell: the field reads "Pick your flag" only until a pick, then
+  "Prefer not to say" (field ink) or the country's name; a cell is marked only when it is the current country and was
+  picked (or is a real flag). The claim still sends no country for "Prefer not to say". Tests: Fixes0352Tests (390x844,
+  1280x800).
+- THE TIER IS THE WEB'S, AND ONE UNIT IS ONE POINT AT EVERY WINDOW SIZE (BUG-2026-1222-0103, Cropsicles WebGL at
+  1280x720, Log in): the smallest text drew at 16.2 px, under the 20 px desktop floor. `TextTierFor` took the tier from
+  the short side (720 < 800: tablet, floor 18) and `DesktopUnit` shrank a window under 800 tall by 720/800 (18 x 0.9).
+  The tier is now the web SDK's `pageTier` (src/identity/page.js), on the window in points: phone when the short side is
+  under 600, tablet when the width is 1024 or less, desktop above (1280x720 is desktop at 20; an 820x1180 desktop
+  window is now tablet, as on the web). Off mobile the points are the window's (pixels / `DesktopPixelsPerPoint`). One
+  listed difference from the web: a mobile build is never desktop, so an iPad on its side keeps the tablet tier.
+  `DesktopUnit` no longer shrinks a window smaller than 1280x800 / 390x844: one unit is one point at every size (the
+  wizard, the founders wall and the wishlist share it), so no text is drawn under its floor in real points; a small
+  window gets the layout its points call for (a window under 680 + 36 points tall takes the short-landscape card, the
+  wishlist's signup card starts collapsed at 640x480). A single-column step on a landscape card (Log in, CHECK YOUR
+  EMAIL, DONE) scrolls inside the card when the card cannot hold it, instead of running past its foot (Cropsicles' type
+  made Log in 736 in a 680 card); a step that fits sits as before.
+- THE GRIDS SHOW WHOLE ROWS, NEVER A CUT ONE, AND NO BAND UNDER THEM (BUG-2026-1222-0102, SPAWN YOUR PLAYER at 390x844;
+  UI GDD 4, the web's fit-rows.js from BUG-2026-1208-0120): once a grid that scrolls is laid out, its room holds k.x
+  rows at the column's cell size. With x a half or more the cells take the size at which k + 1 whole rows fill the room
+  exactly (the columns stay; never under the cell's minimum: 44 points for a face, the caption's width for a flag), so
+  the 12 faces show 3 rows of 135 at 1280x720, 1280x800 and 1920x1080 (2.78 rows of 147 before) and 2 rows of 63 at
+  360x740 (1.59 of 82); a room under one row but over half of one is one smaller row (390x667 and 360x740 under a phone's
+  notch: 0.6 and 0.69 rows, now one row of 52 and 54). With x under a half, or when the smaller cell would go under its
+  minimum, the grid shows k whole rows and the room it leaves is closed: the boxes stacked above it stop growing and
+  actions pinned to the column's foot sit under it with their own gap, the rest goes below them (390x844: 3.18 rows ->
+  3, 12 points to REROLL; under the notch 2.37 -> 2). Every grid the wizard draws (the faces, MAKE IT YOURS' parts and
+  colours, the flags). The room is closed only up the column the grid stands in, never past a row and never where
+  something beside it grows into the room (the portrait player on MAKE IT YOURS), and not on a phone on its side, whose
+  actions stay pinned at the work column's foot (7d.4). A fitted grid that its column later squeezes is fitted again
+  to the room it has, and more room for it restores the column's cell size and its own height first. A grid that holds all its rows is untouched (MAKE IT YOURS
+  keeps its actions pinned at the column's foot across tabs, 7b). When a MAKE IT YOURS tab is fitted with closed room its
+  actions follow the grid, so they can move between tabs. The short centred hints are balanced (`BalanceLines`): "Roll
+  until it looks like you." / "Nothing is saved yet." where it wraps (360x740 left "yet." alone), the welcome subtitle,
+  MAKE IT YOURS' "Skin, hair, eyes...", CLAIM's "Keep this player in...", CHECK YOUR EMAIL's "Open the link on any
+  device...", "Building your 3D body". Tests: Fixes0353Tests (the tier rule; Log in at 1280x720, 1280x800, 1920x1080
+  and with a 72-point panelFrame at 1280x720 and 1280x800: every text at 20 px or more and on the card's content box or
+  reachable by its scroller; the face grid at 390x844, 390x667, 360x740, 1280x720, 1280x800, 1920x1080 and the two short
+  phones under a notch: the rows shown, no cell cut, no cell under 44, the last row reachable, at most 24 points to the
+  actions; the hair, skin and flag grids at 390x844, 360x740, 1280x720, 1280x800: whole rows; the hint's last line never
+  one word). Fixes0334Tests and WizardLegibilityTests.Text_tier_from_the_short_side assert the new rule; WishlistTreeTests'
+  boot test opens the collapsed signup card at the batch run's 640x480; WizardGridFillTests holds a grid with the smaller
+  cells to being centred in its card; Fixes0311Tests and SignInCodeScreenTests read a balanced hint across its break.
+
 ## 0.35.1 — 2026-12-22
 
 - THE REVEAL SHOWS THE WHOLE BODY FROM THE FIRST FRAME (BUG-2026-1221-0055, Cropsicles at 1920x1080): the Reveal's

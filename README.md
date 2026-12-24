@@ -26,7 +26,7 @@ TygaZen.Clips.ClipMoment("boss_down", -3f, 8f, meta);   // your own window: "it 
 
 1. Add the package via `Window > Package Manager > + > Add package from git URL`, or in
    `Packages/manifest.json`, always pinned to a tag:
-   `"com.tygazen": "https://github.com/jyswee/tygazen-unity-sdk.git#v0.35.1"`
+   `"com.tygazen": "https://github.com/jyswee/tygazen-unity-sdk.git#v0.36.0"`
    Pinning matters: an unpinned URL follows the default branch and will move under you.
 2. Create ONE asset: Assets > Create > Tygazen > Game Center Config. It configures identity, avatars AND clip
    telemetry — there is no second config to create. Set `gameCenterUrl`, your `titleSlug`, and, to turn telemetry on,
@@ -184,6 +184,25 @@ recorder does not restart it, so moments after a return from the background go a
 
 Minimum Unity rises from 2021.3 to 2022.3 (the wizard is UI Toolkit). Delete the old `TygaClipsConfig.asset` — if you
 leave one in Assets with a key in it, the release gate will fail your build, which is the gate doing its job.
+
+## The adopted guest, "Not you?" and delete my account
+
+A guest your server made (`POST /api/v1/players/guest`, a signup key, server side only) can carry its personaKey into
+the sign-up. Hand the answer to the SDK; it is kept in memory only and never shown again:
+
+```csharp
+TygaZen.Session.AdoptGuest(JsonUtility.FromJson<GuestAnswer>(serverBody));   // false, and nothing changed, if not a guest
+TygaZen.Session.Guest;                         // { PersonaKey, Handle, ExpiresAt } or null; never the token
+TygaZen.SetGuestRefresh(answer => MyServer.NewGuest(body => answer(JsonUtility.FromJson<GuestAnswer>(body))));
+TygaZen.Session.NotYou();                      // SignOut() and LastPlayer forgotten; Events.SignedOut once
+TygaZen.Account.OpenDelete();                  // opens <gameCenterUrl>/account/delete, answers the URL; no sign-out
+```
+
+The wizard's claim and `Client.Claim` send the adopted token as `guest` whenever `GameCenterConfig.guestToken` is empty
+(an explicit one wins). A claim that goes through, a claimed poll or code, and a sign-in clear it. The refresh hook is
+asked only for the adopted token: before a claim when under 60 s are left, and once (one retry) when the hub answers
+400 `field: guest, reason: expired`. Never on another reason, never a loop; no hook, a null or refused answer, or no
+answer within 15 s leave the hub's own message.
 
 ## Seats (local multiplayer)
 
