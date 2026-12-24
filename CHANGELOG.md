@@ -2,6 +2,19 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.36.1 — 2026-12-24
+
+- NO PILL DRAWS A GLEAM (BUG-2026-1224-1220, the glass law of 5 Dec; the rest of BUG-2026-1223-0931): under `Gloss` the
+  wizard's pill (a halo and a brighter core, `tz-gloss`, in the top 35%), the seat screens' pills, the report / block
+  sheet's pills and the blocked list's pills each still drew a white bar across the top (8 to 38% opaque). None does now,
+  done as 0.36.0 did it for the wishlist and the wall: the darker ring, the body in the theme's colour and the label's soft
+  drop stay; only the gleam goes. The wizard keeps its ring and body structure (`PillInfo.body`); the disabled look no
+  longer has a gloss to hide. No other pill in Runtime drew one (the wishlist's and the wall's went in 0.36.0).
+  - Tests: NoGleamTests (4: the wizard, the seat screens, the safety sheet and the blocked list in a candy theme, every pill
+    without an element named tz-gloss or filled translucent white; each fails on 0.36.0). WizardLegibilityTests' gloss
+    band cases become `Candy_pills_draw_no_gleam_at_390x844` / `_1280x800`: no gleam, the ring, the theme face and the
+    label's drop on every pill of spawn, customise and inbox.
+
 ## 0.36.0 — 2026-12-24
 
 - SIGN IN SAYS USERNAME (BUG-2026-1224-0839, Joe 24 Dec): the log-in field is labelled "Username or email", the lead
