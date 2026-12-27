@@ -2,6 +2,20 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.38.0 — 2026-12-27
+
+- COVER ART (hub FEAT-2026-1227-0088, UI GDD 17, Joe signed off 27 Dec; Chessingo's request): a player picks a 6:1
+  banner for their game profile card, LinkedIn's cover-photo pattern. `Covers.BuildCard` / `CoverCard`: the banner across
+  the top of the card, the face over its bottom-left edge, a pencil on the member's own card. `Covers.ShowEditor`: the
+  EDIT COVER sheet, the card's preview over the game's catalogue grid (grouped by tag), a tap previews with the ring,
+  SAVE writes and closes, Cancel writes nothing, a failed save keeps the sheet with the reason. `Covers.ShowPicker` /
+  `BuildPicker`: the bare strip. Reads and writes: `TitleConfig.Covers` (the title's catalogue, or Tygazen's own set
+  when the title has none: `source`), `TitleCover.UrlFor(px)` (768 / 1344 / 2688 by width), `Profile.Cover(pk)`,
+  `Profile.SetCover(pk, id | null)` (PUT /api/v1/players/<pk>/profile/cover), `ProfileResult.cover` / `hasCover`.
+  Covers, picks and defaults are per game: a game lists, stores and reads only its own. Needs game center 1.0.566+
+  (QA today; prod with the next prod roll).
+- Tests: EditMode CoverTests 6/6, ProfileWriteTests 9/9; PlayMode CoverPickerTests 6/6 (none compile on 0.37.1).
+
 ## 0.37.1 — 2026-12-27
 
 - WISHLIST FIELD: ZOOMING OUT STOPS AT THE TEXT FLOOR (BUG-2026-1226-0287, Cropsicles Steam 1792x1120): a wheel or a
