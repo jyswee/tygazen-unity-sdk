@@ -2,6 +2,26 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.37.1 — 2026-12-27
+
+- WISHLIST FIELD: ZOOMING OUT STOPS AT THE TEXT FLOOR (BUG-2026-1226-0287, Cropsicles Steam 1792x1120): a wheel or a
+  pinch could zoom the field out to 0.35, which drew the pill names at about a third of the size they were laid out at,
+  under the tier floor (20 pt on a desktop). GDD 11.1: the text never shrinks under the floor. Zooming out now stops
+  where a pill's name reaches the tier floor (the minimum zoom is the floor over the pill font, so 1 when the field
+  already draws its names at the floor); zooming in is unchanged (up to 2.2). Labels are never hidden: the field keeps
+  its text and pans instead. Same rule in the web SDK (main, next web release).
+- NO "No Theme Style Sheet set to PanelSettings" LOG (BUG-2026-1226-0286, Cropsicles Steam): the wishlist tree, the
+  founders wall, the wizard, the consent card, the report / block sheet and the blocked list handed their UIDocument an
+  empty PanelSettings and themed it a line later; the document makes its panel in between and logged the warning on
+  every open. Each now builds a PanelSettings that already carries the package theme and then hands it over
+  (`WizardScreen.ThemedPanel`, internal), as the seat screens always did.
+- Tests (Unity 6000.3.20f1): WishlistTreeTests Zooming_out_never_draws_a_pill_name_under_the_desktop_floor (thirty wheel
+  notches out at 1440x900: every pill name at least 20; on 0.37.0 the names are drawn at 7) and
+  The_tree_and_the_founders_wall_open_without_the_no_theme_warning (with a control that proves the listener hears the
+  warning; on 0.37.0 two warnings). EditMode 287 (286 pass, 1 skipped). PlayMode 554 (526 pass, 25 skipped, 3 fail:
+  CiRenderTests png-per-screen (batch mode, known), Fixes0353Tests 390x667-notch rows (fails the same on 0.36.1),
+  WishlistPortraitTests Show_picks_the_list "layout update is struggling" (fails the same on 0.37.0 under 6000.3.20f1)).
+
 ## 0.37.0 — 2026-12-27
 
 - THE ROLL STEP RULING (FEAT-2026-1226-0104, Chessingo via unity2godot, ruled yes 26 Dec; as Godot v0.36.1 and web 0.43.0):
