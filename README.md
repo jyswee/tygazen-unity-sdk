@@ -196,7 +196,22 @@ TygaZen.Session.Guest;                         // { PersonaKey, Handle, ExpiresA
 TygaZen.SetGuestRefresh(answer => MyServer.NewGuest(body => answer(JsonUtility.FromJson<GuestAnswer>(body))));
 TygaZen.Session.NotYou();                      // SignOut() and LastPlayer forgotten; Events.SignedOut once
 TygaZen.Account.OpenDelete();                  // opens <gameCenterUrl>/account/delete, answers the URL; no sign-out
+TygaZen.Account.OpenProfile();                 // opens <gameCenterUrl>/account/profile (Edit on Tygazen), answers the URL
 ```
+
+**Stay signed in after a browser return (0.37.0, game center 1.0.549+).** A sign-in the game waited for leaves a renew
+secret on the device, so `Session.Renew` re-links the next launch with no email. A player who came back to your web
+page on `?tz_code=` has no such moment, so your SERVER asks for one when it redeems the code
+(`POST /api/v1/players/exchange` with body `{ code, renew: true }` answers `renewSecret` and `renewExpiresAt`), sends
+the secret to the game in its own response body (never in a URL, never in a log), and the game keeps it:
+
+```csharp
+TygaZen.Session.AdoptRenew(renewSecretFromYourServer);   // true when kept; false, nothing changed, when it is not a secret
+TygaZen.Session.CanRenew;                                // true: Session.Renew now works on this device
+```
+
+The game center sends no secret for a same-screen seat's code, or for a code that already came with one (a waited
+sign-in, a `Session.Renew`). Ask only when the code arrived on your `returnUrl`.
 
 The wizard's claim and `Client.Claim` send the adopted token as `guest` whenever `GameCenterConfig.guestToken` is empty
 (an explicit one wins). A claim that goes through, a claimed poll or code, and a sign-in clear it. The refresh hook is

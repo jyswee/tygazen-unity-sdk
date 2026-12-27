@@ -2,6 +2,44 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.37.0 — 2026-12-27
+
+- THE ROLL STEP RULING (FEAT-2026-1226-0104, Chessingo via unity2godot, ruled yes 26 Dec; as Godot v0.36.1 and web 0.43.0):
+  - in the wizard's row of two pills the secondary (REROLL, BACK) is as wide as its MEASURED words (44 at least) and the
+    primary (THAT'S ME, NEXT) takes the rest of the row; stacked (a phone in portrait) the primary keeps the full width
+    and the secondary is centred at its own width. They were equal halves, or in proportion to the labels.
+  - a selected cell (a face, a swatch, a flag) is the 3-pt Ink ring only: the check dot is gone.
+  - the card's FACE is centred in the safe area: the card is lifted ShadowOffset off its shadow, so centring the pair
+    left the face that far up and left (half that in portrait). Card and shadow now move together by the face's offset
+    (the layout itself is unchanged); with a keyboard up the downward shift is dropped so the card keeps the room above
+    the keys.
+  - Tests: RollStepRulingTests (12: REROLL sized to its words, and the face centred, at 1280x800, 1024x1366 and 390x844
+    with a notch and a home bar, default and candy; each of the 12 fails on 0.36.1); WizardTabUiTests now reads a ticked
+    tile by its 3-pt ring and fails any tile that carries a dot (3 cases fail on 0.36.1). EditMode 287 (286 pass, 1
+    skipped). PlayMode 552 (524 pass, 25 skipped, 3 fail: CiRenderTests png-per-screen (batch mode, known),
+    Fixes0353Tests 390x667-notch rows shown (fails the same on 0.36.1's tree), SignInCodeScreenTests keyboard-stays-up
+    (passes 22/22 on two reruns: timing)).
+- QUIET ACTIONS ARE CHIPS, NEVER UNDERLINED WORDS (BUG-2026-1225-0534, Chessingo): the wizard's "Not now", "Already a
+  player? Log in", "New here? Join", and CHECK YOUR EMAIL's "Send it again" and "Use another email" (also on the seat's
+  code step) take the seat check's chip look: the field colour, a 2 stroke, fully round, 44 tall, as wide as the words,
+  one centred row that wraps. The words keep their type role and weight. BACK and SIGN IN keep their widths.
+  - Tests: QuietActionTests (6: SPAWN and LOG IN at 390 and 1440, default and candy; CHECK YOUR EMAIL default and candy;
+    each fails on 0.36.1) plus a capture lane (TYGAZEN_CAPTURE_DIR). Wizard, seat, key-nav and type-slot classes: 170
+    (166 pass, 4 skipped, 0 fail).
+- `TygaZen.Account.OpenProfile()`: opens `<gameCenterUrl>/account/profile`, the "Edit on Tygazen" link, and answers the URL,
+  exactly as `Account.OpenDelete()` does (nothing opened in CI mode). Signed in on the hub the member lands on the profile
+  editor; signed out, the hub asks for their email or handle and the sign-in link lands there (it used to land on the
+  feed). Needs game center 1.0.549 or later (BUG-2026-1225-0145).
+- `TygaZen.Session.AdoptRenew(renewSecret)`: keeps the device renew secret your server got from
+  `POST /api/v1/players/exchange { code, renew: true }`, so a player who came back on the browser redirect (`?tz_code=`)
+  can `Session.Renew` next launch with no email. Until now only a sign-in the game waited for left a secret on the
+  device. Kept as a claimed poll's is (file first, then PlayerPrefs). True when kept; false, nothing changed, when it is
+  not a secret (the game center sends none for a seat's code or a code that already came with one); a different secret
+  kept before is retired at the game center. Needs game center 1.0.549 or later (BUG-2026-1225-0146).
+- Docs only: `Signup.Login` and `GameCenterClient.Login` / `Resend` say their `email` argument takes a username (the
+  member's handle, a leading `@` allowed) or an email, as they always did (BUG-2026-1224-1234). The parameter keeps its
+  name, so named arguments still compile.
+
 ## 0.36.1 — 2026-12-24
 
 - NO PILL DRAWS A GLEAM (BUG-2026-1224-1220, the glass law of 5 Dec; the rest of BUG-2026-1223-0931): under `Gloss` the
