@@ -2,6 +2,24 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.38.1 — 2026-12-27
+
+- EDIT COVER sheet, Chessingo's six asks (27 Dec), all ruled yes and aligned with web and Godot:
+  (a) `TygaZenTheme.CoverColumns` (1-4; 0 = by width, 3 / 2 / 1) and `CoverPickerOptions.columns`; a group never leaves
+  a lone tile when fewer columns avoid it (4 covers at three columns lay out 2 x 2; `CoverPickerScreen.GroupCols`).
+  (b) Cancel and SAVE are one width (the wider word; equal halves on a phone) and take `CoverButtonHeight`
+  (0 = 52, never under 44). (c) A disabled SAVE reads: full opacity, its fill 45% of Accent over the card, its label
+  `DisabledInk` (new), else AccentInk, else white or black, at 4.5:1 or better. (d) `TygaZenTheme.SecondaryStyle`
+  (`PillStyle.Filled` | `PillStyle.Outline`: a 2-pt Ink border, no fill) for Cancel and Close. (e) The sheet opens at the
+  worn cover's group when it sits below the first screen, with the fold fade at the list's foot. (f) A theme without a
+  card (Panel alpha under 1) or a dim gets the SDK's dark card (`CoverPickerScreen.SheetPanel`) and the 0.55 dim, never a
+  see-through backdrop. A served `colors.disabledInk` maps to `DisabledInk`.
+- The Reveal keeps its one pill (7d.2's one-line caption on a phone): Skip while the morph plays; a Reveal still running
+  after `WizardScreen.RevealWayOnSeconds` (6 s: a slow or stalled rig) turns it into Continue, the same action, so a player
+  is never left with only Skip (BUG-2026-1227-0102 item 2; as web 0.43.1).
+- Tests: PlayMode CoverSheetRulingTests (11) and WizardRevealScreenTests.Continue_beside_Skip_goes_on_to_done (fails on
+  0.38.0: no Continue pill; CoverSheetRulingTests do not compile on 0.38.0).
+
 ## 0.38.0 — 2026-12-27
 
 - COVER ART (hub FEAT-2026-1227-0088, UI GDD 17, Joe signed off 27 Dec; Chessingo's request): a player picks a 6:1
