@@ -2,6 +2,40 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.39.1 — 2026-12-28
+
+The EDIT COVER sheet with a real catalogue (BUG-2026-1228-0580, Cropsicles on 0.39.0 against QA, a 1920x1080 Linux
+window, 75 covers). Reproduced first in a bare host with no bridge (`CoverSheet0580Tests`: 75 covers in 7 tagged groups
+at 1920x1080, 1280x720 and 390x844, the default theme and a framed Cropsicles-like one). GDD 17.2 as written; no new look.
+
+- The sheet stays on the screen and SAVE / Cancel are always there (items 1 and 2, the SDK's). On 0.39.0 the whole
+  sheet was one scrolling page: with 75 covers it ran 5,000 to 13,000 units down, so SAVE and Cancel sat at its very
+  foot and a touch player had no way out. Now the sheet is one card inside `Screen.safeArea`, never taller than the
+  screen: EDIT COVER and the preview fixed at the top, the grid of covers the only part that scrolls (its own
+  `ScrollView`: wheel, touch drag, and a pad's focus brings a cell into view), the error line and SAVE / Cancel pinned
+  at the foot. A centred card on a tablet or desktop (up to 960 wide, as before); on a phone a sheet that rises from
+  the bottom, full width, rounded top. The preview never takes more than a quarter of the height, so the grid keeps
+  rows even in a host that scales the page panel up 1.5x (measured). A tap on the dim outside the card is Cancel, as
+  on the web sheet.
+- The panel is one unit one point (item 5, the SDK's): the sheet used a fixed 1280x800 reference, so the 20-pt desktop
+  floor drew at 18.9 px at 1920x1080 ("LEVEL 1 · 0 STARS", the group headings) and 12.6 px at 1280x720. It now takes
+  `TygaZenTheme.PanelReference`, as the founders wall and the wizard; every text on the sheet measures at or above
+  `TygaZenTheme.FleetFloor` at all three sizes, also under a theme that asks for 12.
+- No pick and no face is never an empty box (item 4, the SDK's): the preview shows the cover worn, else the game's
+  declared default (`TitleCoverCatalogue.defaultId`, or a cover marked `isDefault`), else the Tygazen default banner
+  the SDK draws itself (`tz-cover-default`: a sky in the game's accent over a pixel skyline, stable per member, no
+  network needed); the face shows the handle's initial (`tz-cover-initial`) until its picture is in. The game profile
+  card (`Covers.BuildCard`) draws the same.
+- A tap changes the sheet in place (item 3): on 0.39.0 the ring and the preview DID follow a tap in a bare host (tap by
+  pointer at each size), but every tap rebuilt the whole sheet, all 75 cells and their pictures. Now a tap moves the
+  ring and swaps the preview's banner only (`CoverCard.SetCover`), so the cell pressed stays the same element, the
+  pictures stay loaded and the grid keeps its place. A host that loses the next release after a rebuild has no
+  rebuild to lose it in.
+- `TygaZen.Covers.SheetElementName` = `"tz-cover-picker"` (item 6): the root element of the EDIT COVER sheet and of
+  the picker, now a documented public name (also `CoverPickerScreen.RootName`), in the XML docs of `ShowEditor`.
+- Not reproduced in the SDK: the wheel. On 0.39.0 in a bare host ten wheel steps over a cell, and a touch drag, moved the sheet (it was
+  one long `ScrollView`), and 0.39.1 moves the grid. 162 steps with no movement is the host's input path.
+
 ## 0.39.0 — 2026-12-28
 
 Cropsicles' JUICE list (unity-demo-game, 28 Dec, iPhone XS / iPhone 17e simulator / iPad), the three items that are
