@@ -2,6 +2,24 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.38.2 — 2026-12-28
+
+- Esc is BACK in the shipped package (unity-demo-game BUG-2026-1226-0005: Esc on the Cropsicles WebGL sign-in page did
+  nothing while the on-page BACK worked). The shipped DLLs are built once for every platform with no Unity scripting
+  defines, so the per-frame Esc read behind `#if ENABLE_LEGACY_INPUT_MANAGER` was missing from 0.38.1.
+  `NavPads.EscapeDown()` reads Esc at run time (the Input Manager, else the Input System keyboard) on the wizard (the
+  Log in step with its field focused or not), seat, safety sheet, wishlist, founders wall and blocked list; one press is
+  one back. The cover sheet takes Esc too: Cancel in the editor, Close in the picker.
+- No `#if` in the precompiled package (BUG-2026-1228-0226): gamepads drive SDK navigation again (Input System pads by
+  reflection, else the Input Manager), the macOS window scale and pad map follow `Application.platform`, the WebGL clip
+  upload is chosen at run time, and the Unity 2023 members (field placeholders, `FocusController.IgnoreEvent`) are found
+  by reflection. The iOS clip encoder ships as source under Plugins/ and was right already.
+- A full-screen page's CLOSE closes on one tap anywhere on its drawn pill (BUG-2026-1228-0255, Cropsicles iPad):
+  measured at iPad sizes (1640x2360, 2048x2732, both ways) in the default look and a framed game look, and with the page
+  grown under the finger mid-press; the hit area is the drawn pill in every case (PlayMode `CloseHitTests`).
+- Release check: `verify.py` fails on any `#if` outside Plugins/ not on its allow-list, and greps the built DLLs for the
+  members these fixes need.
+
 ## 0.38.1 — 2026-12-27
 
 - EDIT COVER sheet, Chessingo's six asks (27 Dec), all ruled yes and aligned with web and Godot:
