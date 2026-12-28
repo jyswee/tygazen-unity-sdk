@@ -2,6 +2,39 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.39.0 — 2026-12-28
+
+Cropsicles' JUICE list (unity-demo-game, 28 Dec, iPhone XS / iPhone 17e simulator / iPad), the three items that are
+rules already signed off; no new look.
+
+- Founders wall on a phone: every line of text sits on glass (FEAT-2026-1228-0026). On a themed wall whose card lets
+  what is under it show (the game's `panelFrame` art, or a `Panel` with alpha under 1) the body text sat straight on
+  that board, un-dimmed. There the board is now dimmed inside the frame (`tz-founders-board`, the card's own colour at
+  50%) and the heading, the count, the founders panel and the line under the call to action each sit on a glass
+  sub-card (`tz-founders-glass`, the card's colour at 72%, raised toward opaque when a text colour cannot otherwise
+  read). The text colours are nudged to 4.5:1 against what is really behind them: the glass over the dimmed board over
+  the page, or over art, over its darkest and lightest (black and white), since the SDK cannot know the art's pixels. A
+  wall on an opaque flat card draws exactly as 0.38.2 (the card is the glass there); `dimOverGame`, the page colour,
+  the served card and the wall's own palette are unchanged.
+- Text floors 14 phone / 18 tablet / 20 desktop on every SDK page whatever a theme says (FEAT-2026-1228-0027).
+  `TygaZenTheme.MinText` now RAISES the fleet floor and never lowers it (a theme asset or a served `type.floors` of 12
+  drew the wall's and the wishlist's body at 12 px in a 1920x1080 window); `TygaZenTheme.FleetFloor(tier)` is the fleet
+  floor. No text is cut or ellipsed any more: the last ellipses (a board handle at the floor, the flag field's country
+  name, the report sheet's name and pills, the blocked list's handles) wrap whole and their plate grows. Every
+  auto-width pill on the founders wall (Show more, the call to action, Retry) and the wishlist (See all, Copy, Recentre)
+  keeps its label at most 62% of the pill, as CLOSE (BUG-2026-1223-0930).
+- Sign-up / log-in on a phone held upright (FEAT-2026-1228-0028): measured, the card in the game's panel frame has all
+  four edges inside `Screen.safeArea` at 1125x2436 (132 / 102 px insets) and 720x1600, sign-up and log-in, framed and
+  default; no layout change was needed. The SDK draws no corner buttons on that page (every button it draws is on the card).
+  A game that hides its own corner buttons while the page is up does it between its `Signup.Show` / `ShowLogin` call and
+  the `onDone` callback, which also fires (with null) when the player closes the page.
+- Tests: PlayMode `JuiceRulesTests` (the floors in drawn pixels on the wall and the wizard at 390x844, 820x1180 and
+  1920x1080 with a theme asking for 12; the wishlist in panel units; 62% on every wall pill; the wall's glass and its
+  4.5:1 against what is behind each text at 1125x2436 and 390x844, frame art and a see-through card, with the opaque-card
+  control; the sign-up / log-in card inside the safe area). `WizardLegibilityTests`: an extreme board handle at the floor
+  now wraps whole instead of ellipsing. `verify.py` greps the built DLLs for `FleetFloor` and the glass names.
+  Full PlayMode on 6000.3.20f1: 589, 558 pass, 27 skipped, 4 fail (CiRenderTests png and Fixes0353 390x667-notch fail the same on 0.38.2; WishlistPortraitTests Show_picks the same as 0.38.1; SoftKeyboardTests escape passes on its own, an order flake). EditMode 299 (298 pass, 1 skipped).
+
 ## 0.38.2 — 2026-12-28
 
 - Esc is BACK in the shipped package (unity-demo-game BUG-2026-1226-0005: Esc on the Cropsicles WebGL sign-in page did
