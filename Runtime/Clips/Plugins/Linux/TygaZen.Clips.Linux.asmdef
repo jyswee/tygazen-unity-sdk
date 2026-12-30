@@ -1,0 +1,1 @@
+{ "name": "TygaZen.Clips.Linux", "rootNamespace": "TygaZen.Clips.Linux", "references": ["TygaZen.Clips"], "includePlatforms": ["Editor", "LinuxStandalone64"], "excludePlatforms": [], "allowUnsafeCode": false, "overrideReferences": false, "precompiledReferences": [], "autoReferenced": false, "defineConstraints": [], "versionDefines": [], "noEngineReferences": false }

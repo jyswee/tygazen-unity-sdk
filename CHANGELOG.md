@@ -2,6 +2,50 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.40.1 — 2026-12-30
+
+Lists that load themselves, a wishlist that never shows 0 when it could not be read, six fixes to the 0.40.0 screens, and a
+clean quit with clips on.
+
+- Founders wall: the next founders load by themselves as the player nears the end of the wall (FEAT-2026-1230-0043). A
+  slim loading line shows while they come, a Retry row if a batch fails, and an end line once every founder is shown.
+  Each founder has one card, and the wall keeps its place as cards are added. Nothing is read offline.
+  `FoundersWallOptions.autoLoad` (default true); `autoLoad = false` keeps the Show more button as before.
+- Wishlist people lists (a node's supporters, See all's list) load their next batch the same way, using the game
+  center's paging (`WishlistTreeOptions.autoLoad`, default true; `false` draws a Show more button). A game center that
+  does not page yet serves the whole list, as before.
+- Wishlist paging: `WishlistClient.Tree` and `TreeUrl` take the game center's cursor for the next batch and an optional
+  batch size (`limit`, at most 200), the same as the web SDK's `Wishlist.tree(node, { cursor, limit })`.
+- A failed wishlist read never draws "0 supporters" (FEAT-2026-1230-0046): the last tree read this session is shown again
+  with a note that it may be out of date and a Retry button; with nothing kept, the count and goal step aside for the
+  reason (could not be read, or offline) and Retry. New lines for all of this are in the served copy and the options.
+- Founders wall: the board behind the text is the frosted light glass over a blurred picture of the game, so the body
+  copy, the count and the member rows read on every game background (BUG-2026-1230-0345).
+- Sign-up first page: the glass stays inside the game's frame art, and the card never runs past its room; when it cannot
+  fit, its content scrolls inside the card (BUG-2026-1230-0346).
+- One scroll bar only: SDK scroll views never draw Unity's own scroller next to the SDK's (BUG-2026-1230-0347).
+- Icons drawn as shapes, never as font glyphs a game's font may lack: the country chevron, EDIT COVER's pencil, the
+  wishlist card's close mark and the breadcrumb separator (BUG-2026-1230-0348).
+- MAKE IT YOURS: every option grid shows at least one whole row of tiles; when the card cannot hold everything the page
+  scrolls as a whole (BUG-2026-1230-0349).
+- Wishlist map on a short screen on its side: the goal card ("68 harvesters" and the next reward) is never narrower than
+  its longest word, so no word breaks mid-word; when the room between Close and the sign-up card is too narrow, the goal
+  card moves under Close and uses the whole left side (BUG-2026-1230-0435).
+- No SDK text is ever cut with "...": EDIT COVER's card lines wrap at whole words (and the card takes the width they
+  need), and the pad keyboard's echo of what is typed wraps instead of losing its start (BUG-2026-1230-0408).
+- Clips: quitting the game with clips on now always exits (BUG-2026-1230-0194). At quit the recorder stops, the
+  encoder's Stop is called once, the audio tap is removed, pending GPU read-backs are drained and every clips request
+  still out is aborted; nothing new starts once the game is quitting.
+- Clips: one quit line describing what was running before and after teardown, written to the log and, when set, to
+  `TygaZen.Clips.QuitLogPath` (or `-tygazen-clip-quit-log <path>` / `TYGAZEN_CLIP_QUIT_LOG`). Encoders can report what
+  they are running through the new optional `IClipEncoderLive`. Footage saves and uploads are logged per moment.
+- Clips: at quit every render texture and texture the capture made is released, and pending GPU work is flushed and
+  waited for once more. New diagnostic switches, off unless named, turn off one piece of the capture each to narrow down
+  a quit problem: `-tygazen-clip-no-readback`, `-tygazen-clip-readback-sync`, `-tygazen-clip-no-audio` and
+  `-tygazen-clip-no-rt` (or the matching `TYGAZEN_CLIP_*` environment variables; see the README table).
+- Clips: an optional Linux recorder, contributed by the Nitro Renegade team (FEAT-2026-1230-0033), in its own assembly
+  `TygaZen.Clips.Linux`. It registers only in a Linux player with ffmpeg on the PATH.
+
 ## 0.40.0 — 2026-12-30
 
 The new sign-up and wall look, and clips that belong to the signed-in member.

@@ -47,6 +47,7 @@ No C# edits inside the package. If your title needs one, the boundary is wrong a
 | TygaZen.Avatar | Bundled pixel-art renderer (Core, no UnityEngine), AvatarFace, IAvatarRenderer slot, AvatarCache | UnityEngine |
 | TygaZen.Clips | Clip-moment telemetry: crash-safe queue, idempotent batching, keyless transport. From 0.7.0 the recorder: footage for `ClipMoment` | Identity |
 | TygaZen.Clips.Apple | The iOS and macOS encoder behind the recorder (imports only; ships as source in every form of the package) | Clips |
+| TygaZen.Clips.Linux | Optional Linux player encoder (ffmpeg from PATH), contributed by the Nitro Renegade team; ships as source | Clips |
 | TygaZen.Wizard | WizardController (pure state machine), WizardScreen (UI Toolkit default view), TygaZen facade | Identity, Avatar, Clips |
 | TygaZen.Progress | ProgressClient: boards, nations, per-player progress, the achievement catalogue and a player's awards (read-only; awards are written by YOUR server) | Identity |
 
@@ -107,6 +108,7 @@ unless you have a reason not to. For a long chain, call it at the last link. Kee
 |---|---|---|
 | iOS | VideoToolbox, `Plugins/iOS/TygaZenClipRecorder.m` (compiled into your Xcode project) | compiles and links are NOT yet measured on a device |
 | macOS player and Editor | the same source, prebuilt `Plugins/macOS/TygaZenClipRecorder.bundle` (x86_64 + arm64) | Unity 6000.0.79f1 Editor, Apple silicon: 5.0 s clip, picture and sound |
+| Linux player (optional) | `Plugins/Linux/LinuxClipEncoder.cs`, contributed by the Nitro Renegade team: JPEG ring on a background thread, each save written by `ffmpeg` from PATH (H.264 + AAC). Its own assembly, `TygaZen.Clips.Linux`: delete `Runtime/Clips/Plugins/Linux` (or exclude the assembly) if you do not want it. It registers only on a Linux player with `ffmpeg` on PATH | not measured here (no Linux player build on our side) |
 | everything else | none yet | `ClipMoment` sends the event only and says so once |
 
 **Your backend forwards two more paths.** Footage goes through `clipsProxyUrl`, like events, so the ingest key stays
@@ -171,6 +173,43 @@ duplicate. Footage sent after its event would never be attached.
 **Other platforms.** `TygaZen.Clips.Internal.IClipEncoder` is the whole seam: keep the last N seconds, write a
 window to an MP4. A platform is one small assembly under `Runtime/Clips/Plugins` that implements it and calls
 `ClipEncoders.Register` (see `AppleClipEncoder.cs`). Capture, the hold, the upload and the event are shared.
+Quitting stops the recorder by itself (`Application.quitting`): the capture lets go of its frame loop, GPU
+read-backs, audio tap and render textures, and your encoder's `Stop()` is called once. Keep `Stop()` quick: it
+runs on the main thread during quit, so it must not wait on a thread or a pipe. Quitting also aborts and disposes
+every clips request still out (events, consent, footage) and starts no new flush, upload or consent post; queued
+events stay on disk for the next run. To see what was still live at quit on a player whose log stops early, name a
+file: `TygaZen.Clips.QuitLogPath = "/tmp/clips-quit.log"` (or `-tygazen-clip-quit-log <path>`, or
+`TYGAZEN_CLIP_QUIT_LOG`). One line is appended at quit (and sent to `Debug.Log`):
+
+    [Tygazen] clips quit at=<UTC ISO> t=<s since start> via=<Application.quitting|Runner.OnApplicationQuit|...> platform=<p>
+      telemetry=0|1 recording=0|1 | before: requests=N [events 1.2s, footage-put 0.4s] readbacks=N tap=N capture=0|1
+      encoder=<name>:running (<what the encoder says>) flush=0|1 footage-waiting=N pool-busy=<workers>/<io>
+      | after: <the same fields> | aborted=N taps-removed=N drained=N
+      | footage: kept=N saved=N save-failed=N dropped=N uploads=N uploaded=N not-sent=N took=<ms>ms threads=<n>
+
+(one line in the file; wrapped here). An encoder with threads or child processes can implement `IClipEncoderLive` to
+say what of them is still running. At quit every audio tap the SDK added is removed (there is at most one, on the
+listener hearing the game, moved when that listener changes), and GPU read-backs still out are settled with
+`AsyncGPUReadback.WaitAllRequests()` (only when one is pending) so none is left into graphics teardown. Any render texture a capture made is released and destroyed at quit,
+then the GPU queue is flushed (`GL.Flush`) and read-backs settled once more.
+
+**Diagnostic switches (off unless named, one piece of the capture each, read at run time).** For telling which part
+of the capture a platform does not like, one run per switch; the quit line lists the ones in force (`switches=`):
+
+| Command line | or env | What it changes |
+|---|---|---|
+| `-tygazen-clip-no-readback` | `TYGAZEN_CLIP_NO_READBACK=1` | the screen is copied into the render textures, but no `AsyncGPUReadback` is issued (no pictures) |
+| `-tygazen-clip-readback-sync` | `TYGAZEN_CLIP_READBACK_SYNC=1` | pictures read with `Texture2D.ReadPixels` (blocking) instead; no `AsyncGPUReadback` at all |
+| `-tygazen-clip-no-audio` | `TYGAZEN_CLIP_NO_AUDIO=1` | no `OnAudioFilterRead` tap (footage without sound) |
+| `-tygazen-clip-no-rt` | `TYGAZEN_CLIP_NO_RT=1` | no render texture, no screen capture, no read-back (no pictures; the audio tap still runs) |
+
+Footage goes up as soon as its save finishes: each moment logs "footage saved ... sending it now" and then
+"footage sent" or a reason.
+
+**Clip markers (Linux, CI).** Setting `TYGAZEN_CLIP_MARKERS` (or `-tygazen-clip-markers <path>`, or
+`TygaZen.Clips.MarkerFile`) on a Linux player or in CI mode writes markers and turns footage off: each
+`ClipMoment` appends one JSON line `{"at","t","moment","game"}` to that file for your ffmpeg cut, nothing is sent,
+and the recorder is not started even with `clipsRecord` on and an encoder registered.
 
 **Not handled yet.** An iOS app sent to the background while recording loses its hardware encoder session; the
 recorder does not restart it, so moments after a return from the background go as events only until the next
@@ -301,7 +340,8 @@ LINUX STANDALONE is a supported target. `Tests~/LinuxCompile/check-linux.sh` com
 Linux player's defines (Mono and IL2CPP) against player UnityEngine assemblies, and scans for a P/Invoke, `UnityEditor`
 or `Application.OpenURL` a Linux player would carry; the EditMode `LinuxPlayerCompileTests` compiles the player scripts
 for StandaloneLinux64 in the editor when Linux Build Support is installed (skipped otherwise, pointing at the script).
-The clip recorder is macOS, iOS and WebGL only: on Linux `ClipMoment` sends the event, without footage.
+On Linux the clip recorder is the optional `TygaZen.Clips.Linux` assembly (needs `ffmpeg` on PATH); without it, or
+without ffmpeg, `ClipMoment` sends the event, without footage.
 
 ## Progress: boards and achievements (read here, award from your server)
 
