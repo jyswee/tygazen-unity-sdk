@@ -2,6 +2,32 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.40.0 — 2026-12-30
+
+The new sign-up and wall look, and clips that belong to the signed-in member.
+
+- Sign-up first page: the Tygazen crowd as a wallpaper inside the card, with the faces sharp and the main face in the
+  middle. The crowd pops in once when the page opens, then stays still.
+- Light glass: the card is frosted glass over a blurred picture of the game behind it, light rather than dark, with the
+  text colours adjusted so they stay readable over whatever the game shows.
+- Candy buttons: buttons, chips, the customise tabs and the human-check answers are glossy 3D pills that press down when
+  tapped. The fonts are bundled with the package (Chakra Petch for buttons, Luckiest Guy for page titles, Bangers), with
+  their licences.
+- Animated headings: page titles draw in the title look (or the game's own heading font) and pop in once when shown;
+  they stay still when the player prefers reduced motion. Long step pages show a scroll bar and a fade at the foot.
+  The letter-by-letter gradient and pop need Unity 6000.3 or newer; on an older Unity the titles keep the title look
+  and draw as whole words. The package still supports Unity 2022.3 and up.
+- Founders wall: the founders count is always a number in the heading face, and the "Early supporters" line keeps to
+  one line inside the game's frame. Supporter chips on the wishlist are small candy pills.
+- Layout fixes at 844x390: date-of-birth boxes show their placeholders whole, the EDIT COVER grid keeps whole tiles, and
+  the report sheet and blocked list are drawn opaque so the game's HUD no longer shows through.
+- Clips: every clip event now carries the signed-in member's personaKey, so the game center publishes the clip under
+  that member (a guest's events carry none, and a different personaKey set by the game is replaced with the member's).
+- Clip consent is kept per member: each member is asked once and never inherits another member's answer on the same
+  device; switching back restores their own answer. A guest is never recorded. The old device-wide answer is cleared and
+  the next member is asked again.
+- Keyboard: the on-screen keyboard no longer closes on its own while a field is being typed in.
+
 ## 0.39.1 — 2026-12-28
 
 The EDIT COVER sheet with a real catalogue (BUG-2026-1228-0580, Cropsicles on 0.39.0 against QA, a 1920x1080 Linux

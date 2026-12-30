@@ -134,8 +134,10 @@ TygaZen.Init(config, theme, playerToken: () => MyAuth.CurrentJwt);   // at boot
 TygaZen.SetPlayerToken(() => MyAuth.CurrentJwt);                     // or later, once sign-in lands
 ```
 
-**Consent first (GameKlipz policy).** Nothing is recorded until the player says yes, once per game, and a guest
-is never recorded. Ask with the GameKlipz card at a fitting moment (after sign-in), and give them a switch:
+**Consent first (GameKlipz policy).** Nothing is recorded until the signed-in member says yes, once per member per
+game, and a guest is never recorded. The answer is kept per member (personaKey): on a shared device one member's yes
+is never another's, each is asked for themselves, and switching back restores the first one's answer. Ask with the
+GameKlipz card at a fitting moment (after sign-in), and give them a switch:
 
 ```csharp
 TygaZen.Clips.AskConsent(yes => { /* recording runs only after yes */ });
@@ -144,7 +146,9 @@ TygaZen.Clips.SetRecording(false);   // your settings switch: off now, kept acro
 
 Your backend forwards one more route: `POST {clipsProxyUrl}/api/gc/clips/consent` `{granted, personaKey}` to
 `POST /api/v1/clips/consent` with its ingest key (set personaKey from your own session). The game center publishes
-a clip only with that yes.
+a clip only with that yes, and only under the member named by the event's `meta.personaKey`: the SDK sets that on
+every event while a member is signed in (you do not pass it; a different one you pass is replaced and logged once).
+A guest's events carry none.
 
 **Nothing is lost while your backend is not ready.** Clip events and footage are KEPT, in order, and sent once
 your backend accepts them, when it answers:
