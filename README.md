@@ -202,6 +202,7 @@ of the capture a platform does not like, one run per switch; the quit line lists
 | `-tygazen-clip-readback-sync` | `TYGAZEN_CLIP_READBACK_SYNC=1` | pictures read with `Texture2D.ReadPixels` (blocking) instead; no `AsyncGPUReadback` at all |
 | `-tygazen-clip-no-audio` | `TYGAZEN_CLIP_NO_AUDIO=1` | no `OnAudioFilterRead` tap (footage without sound) |
 | `-tygazen-clip-no-rt` | `TYGAZEN_CLIP_NO_RT=1` | no render texture, no screen capture, no read-back (no pictures; the audio tap still runs) |
+| `-tygazen-clip-source-screencapture` | `TYGAZEN_CLIP_SOURCE_SCREENCAPTURE=1` | the picture's source is `ScreenCapture.CaptureScreenshotAsTexture` at end of frame instead of `CaptureScreenshotIntoRenderTexture`; the same downscale, read-back and encode follow. The quit line's `source=` (`blit`, `screencapture` or `none`) says which ran |
 
 Footage goes up as soon as its save finishes: each moment logs "footage saved ... sending it now" and then
 "footage sent" or a reason.
@@ -395,6 +396,67 @@ a successful read that says play is allowed. JsonUtility notes: it has no dictio
 digest maps come as lists) and cannot tell a null object from a default one (so care carries
 flat mirrors and rooms carries `pending`); read those, not the nested objects.
 
+## Your own UI: wishlist and founders as data
+
+The SDK's screens (`TygaZen.Wishlist.Show`, `TygaZen.Founders.ShowWall`) are optional. A game that draws its own UI (as
+Cropsicles does) reads the same data through the facade's statics and draws it however it likes. Every call is a
+coroutine on the SDK's runner (call `TygaZen.Init` first) and answers through `done`; the answer types are public and keep
+their field names in the obfuscated build. The names are the web SDK's (`TygaZen.Wishlist.count` = `Count`, and so on).
+
+**Wishlist** (no key, and none is accepted: the title is `GameCenterConfig.titleSlug`)
+
+| Call | Answers | What it gives you |
+|---|---|---|
+| `TygaZen.Wishlist.Count(done)` | `WishlistCount` | `count` (= `confirmed`), `goal` (0 when the title set none), `milestones[]` (`at`, `gate`, `reward`, `reached`), `next` |
+| `TygaZen.Wishlist.Tree(node, done, viewer = null, cursor = null, limit = 0)` | `WishlistTree` | one node (null = the root): `node`, `path`, `children`, `harvesters[]` (each with `founder`, and `you` on a keyed read), `totals`, `copy`; the next page of supporters is `Tree(node, done, viewer, t.NextCursor)` until `NextCursor` is null; `limit` at most 200 (hub default 60) |
+| `TygaZen.Wishlist.Me(id, done)` | `WishlistMe` | one signup's page by the 10-hex id `Signup` answered: `me`, `shareUrl`, `branch[]`, `totals` |
+| `TygaZen.Wishlist.Signup(email, done, options = null)` | `WishlistSignup` | double opt-in: `status` "pending" (`mailed`) then "confirmed"; `id` |
+| `TygaZen.Wishlist.SignupMember(personaKey, done, options = null)` | `WishlistSignup` | one tap for a signed-in Tygazen: the hub mails their own address; `sentTo` is masked |
+
+`viewer` (a signed-in member's personaKey) makes the tree read keyed through `GameCenterConfig.wishlistProxyUrl`, so
+their own row carries `you`; a guest passes null. A refused call sends nothing and answers `done(false, x)` with `x.error`
+set to the local word (`title-required`, `email-required`, `id-invalid`, `persona-key-invalid`, ...).
+
+**Founders**
+
+| Call | Answers | What it gives you |
+|---|---|---|
+| `TygaZen.Founders.Of(personaKey, done)` | `EarlySupporter` or null | `tier` (founder or recruiter), `since`, `titles`; `IsFounder` |
+| `TygaZen.Founders.IsFounder(personaKey, done)` | `bool` | false for anyone else and for any failed read |
+| `TygaZen.Founders.Standing(personaKey, done)` | `PlayerStanding` | the whole standing block, with `EarlySupporter` |
+| `TygaZen.Founders.Wall(q, done)` | `FoundersWall` | a page: `count` (`founders`, `recruiters`, `total`), `rows[]` (`personaKey`, `handle`, `avatarUrl`, `country`, `tier`, `since`), `copy`; the next page is `q.cursor = w.nextCursor` while `w.HasMore` |
+| `TygaZen.Founders.Lookup(personaKeys, done)` | `FoundersLookup` | `byPersonaKey[pk]` = `EarlySupporter` or null, up to 200 keys a call (`foundersProxyUrl` or a gameKey; no keyless lookup) |
+| `TygaZen.Founders.SetWallVisible(visible, done)` | `FoundersWallVisibility` | the signed-in member shown on or hidden from this game's wall, at their request |
+| `TygaZen.Founders.Badge(tier, size)` / `BadgeTexture(tier, px)` | `VisualElement` / `Texture2D` | the gold founder badge for your own rows (UI Toolkit, or a uGUI `RawImage`); empty or null for any other tier |
+
+Every call above also takes `gameKey` for editor or server code where the client does (the Founders reads); none goes in
+a player build.
+
+```csharp
+TygaZen.Wishlist.Count((ok, c) =>
+{
+    if (!ok) { goalLabel.text = "Could not read the wishlist"; return; }        // never draw 0 for a failed read
+    goalLabel.text = c.goal > 0 ? c.count + " / " + c.goal : c.count.ToString();   // the hub's numbers, as served
+    if (c.next != null && c.next.at > 0) nextLabel.text = c.next.at + ": " + c.next.reward;
+});
+TygaZen.Founders.Wall(null, (ok, w) =>                                     // or a FoundersWallQuery: order, limit, cursor, test
+{
+    if (!ok || w.Failed) return;
+    foreach (var row in w.rows)
+    {
+        var line = new VisualElement();
+        line.Add(new Label(row.handle));
+        line.Add(TygaZen.Founders.Badge(row.tier, 18f));                        // the founder badge on every founder row
+        list.Add(line);
+    }
+});
+```
+
+**The copy rule.** Your own UI must still show the hub's numbers verbatim: the count, the goal and the milestones exactly
+as `Count` (or a tree's `totals`) serves them, never rounded, padded or made up, and never 0 for a read that failed. A
+founder is always shown with the founder badge (`Badge` or `BadgeTexture`), never a look-alike. Your own words, layout
+and look are yours; the served `copy` blocks hold the title's own lines if you want them.
+
 ## TygaZen.Profile: change a member's face and handle from your game
 
 A member's profile is ONE Tygazen profile, the same in every game. `TygaZen.Profile` writes it (hub 1.0.476):
@@ -497,6 +559,17 @@ sent by the channel's owner, and only when it is from the owner's current sessio
 Refusals: `me-required`, `presence-not-configured`, `identity-mismatch`, `transport` (with the client's own
 words in `detail`), `stopped`, `personaKey-required`. Channel names start with `tz:st:` unless
 `GameCenterConfig.presenceChannelPrefix` says otherwise; every title must use the same one.
+
+## Theme switches (the page over your game)
+
+Set on your `TygaZenTheme` (code or asset) before `TygaZen.Init`, or served by the hub in the title's theme block
+(`glassGrab` only; a game that passes its own whole theme keeps it whole).
+
+| Key (code / served) | Default | What it does |
+|---|---|---|
+| `dimOverGame` / not served | `false` | `true`: the sign-up card and the founders board sit over your live game under a dim (`dimAlpha`) instead of a painted page |
+| `dimAlpha` / not served | `0.55` | the dim over your game when `dimOverGame` is on |
+| `glassGrab` / `glassGrab` (top level, `true` or `false`) | `true` | the light glass under the card (UI GDD 19.14). On: the page takes ONE blurred picture of your cameras when it opens and shows it under a white tint. **Off: no picture is taken; the card and the founders board draw the translucent white tint only, so your own live backdrop (or a frosted glass you draw yourself) shows through.** Turn it off when your backdrop is animated or drawn in your own UI (a film on an overlay canvas): a picture taken once is frozen for the page's life and can show whatever panel was up when it opened (BUG-2026-1231-0493). With it on, a grab that comes back as one flat colour (your cameras drew only their clear colour) is dropped and the tint is drawn instead, never an opaque slab. A live, per-frame source you supply is planned for 0.41.0 |
 
 ## Parity (the no-drift guarantee)
 

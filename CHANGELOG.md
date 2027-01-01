@@ -2,6 +2,87 @@
 
 All notable changes to the TygaZen SDK (`com.tygazen`).
 
+## 0.40.2 — 2026-12-31
+
+Clips quit round 5, a picture-source switch for black clips, faces on board rows, CLAIM's answers whole on a short
+screen on its side, and the wishlist as data for a game's own UI.
+
+- Light glass: a theme switch to turn the frozen picture off (BUG-2026-1231-0493, Cropsicles). The light glass under the
+  sign-up card and the founders board was ONE blurred grab of the cameras taken when the page opened and kept for its
+  life, so a panel that was up at that moment (YOUR TYGAZEN, MENU, a clan panel) showed blurred and still inside the card,
+  and an animated backdrop the game draws in its own UI never moved behind it. `TygaZenTheme.glassGrab` (default `true`,
+  as through 0.40.1; served as the theme block's top-level `glassGrab: true | false`) set `false` takes no picture: the
+  card's glass and the founders board draw the translucent white tint only (its alpha by the text rule, never raised to
+  hide a HUD, since the game draws its own glass under it) and no background image, so the game's own live backdrop
+  shows through. The grab is also no longer trusted when it pictures nothing: a grab that comes back as one flat colour
+  (the cameras drew only their clear colour, the opaque grey slab over the Founders board on Linux 1920x1080, whose
+  backdrop is in no camera) is dropped and the tint is drawn instead, as on any other grab failure. A live per-frame
+  source the game supplies is planned for 0.41.0 (UI GDD 21.3 path A). README: new "Theme switches" table.
+- Tests: EditMode `TitleThemeTests` (the key read, mapped, its default, and that it survives `Legible()`; a flat grab is no
+  picture); PlayMode `Ui040Tests` (glassGrab off on the founders wall and the first page: no picture taken, no grab
+  element, no background image on the glass, a translucent white tint; a flat grey grab keeps the tint; control: on still
+  frosts).
+- Face builder focus (BUG-2026-1231-0096, reported on web 0.46.1): checked here, not affected. A pick by Enter redraws the
+  card and focus is put back on the replacement of the picked cell or swatch (`KeepFocus` / `PlaceFocus`); PlayMode
+  `KeyNavScreensTests.Bug_0096_a_picked_cell_or_swatch_keeps_focus_and_the_arrow_moves_on` now holds it, with the next
+  arrow key moving on from the pick.
+- Your own UI: wishlist and founders as data. `TygaZen.Wishlist` now carries the data calls beside `Show`, written as
+  `TygaZen.Founders`' are (a `Coroutine` back, `done` as an `Action`, on the SDK's runner) and named as the web SDK's:
+  `Count(done)` (`WishlistCount`), `Tree(node, done, viewer = null, cursor = null, limit = 0)` (`WishlistTree`), `Me(id,
+  done)` (`WishlistMe`), `Signup(email, done, options = null)` and `SignupMember(personaKey, done, options = null)`
+  (`WishlistSignup`). Each wraps the `WishlistClient` method of the same name on `TygaZen.Config`, so a game no longer
+  builds the client itself. No key, as before. `Tree` keeps the answer's title look, as `Founders.Wall` does. The
+  screens are optional: README's new section "Your own UI: wishlist and founders as data" lists every wishlist and
+  founders data call, the badge art for your own rows, an example, and the copy rule (the hub's count, goal and
+  milestones shown as served, and the founder badge on every founder).
+- Tests: EditMode `WishlistDataTests` (the statics, their parameters and return type, one per `WishlistClient` read, the
+  web SDK's names on both facades, every answer type public with public fields); PlayMode `WishlistFacadeRequestTests`
+  (each static sends what the client sends, against a stand-in game center, and a refused call sends nothing).
+- Clips quit, round 5 (BUG-2026-1230-0194): the quit line's `gpu-freed` counts every render texture and texture freed by
+  any path (a capture's own stop freed both before the quit sweep ran, so it read 0 on Nitro's runs), and adds
+  `gpu-swept` (what the quit sweep reached) and `gpu-live`. The recorder no longer leaves its scaled texture as the active
+  render target after each frame, and every texture is detached (the active target, any camera's target) before it is
+  released and destroyed.
+- Clips: a fifth diagnostic switch, `-tygazen-clip-source-screencapture` (or `TYGAZEN_CLIP_SOURCE_SCREENCAPTURE=1`), for
+  black pictures with real sound (BUG-2026-1231-0251, Linux Vulkan): the picture's source is
+  `ScreenCapture.CaptureScreenshotAsTexture` at end of frame instead of `CaptureScreenshotIntoRenderTexture`; the same
+  downscale, read-back and encode follow. Off unless named; the default is unchanged. The quit line now says which source
+  ran (`source=blit`, `screencapture` or `none`, and `source-pictures=`). README's switch table lists it.
+- `LeaderboardEntry.avatarUrl` (FEAT-2026-1231-0043): every board row carries the member's hub face on the CDN, null or
+  empty for a key with no member (game center 1.0.599 and later; empty from an older one), as `NationContributor` already
+  did. One image per row: no face read per row.
+- CLAIM YOUR PLAYER on a short screen on its side (BUG-2026-1230-0521, Cropsicles at 844x390 in its framed card): when the
+  human check's answers would end under the work column's fold at rest, the title line ("CLAIM YOUR PLAYER @handle")
+  moves to the head of the player's column; if the answers still do not fit, the player's column narrows to 30% of the
+  card so they take fewer lines. Email, date of birth and every answer then show whole without scrolling. The answers
+  keep their 44-point height and candy padding, wrap balanced between words and are never cut with "...". A screen where
+  they fit is unchanged. The limit: at 740x360 a framed card with a 16-point type floor still needs a third line of
+  answers.
+- CLAIM at 844x390, round 2 (BUG-2026-1230-0521, Cropsicles rc9: the 0.40.0 layout again, WHICH ONE IS A JOB? with the
+  right answer on the line under the fold). The fit only checked when the answer row itself was laid out again. In the
+  game's hud font, BACK and SEND MAGIC LINK did not fit side by side once measured and stacked after the answers were
+  laid out, which took a button row's height from the work column while the answer row stayed where it was, so the
+  check never ran again. The fit now compares the last answer's bottom (with the view scrolled to the top) with the foot
+  of the scroller the answers are in, whatever card or frame holds it. It checks again when the answer row, any
+  answer, that scroller, its viewport or the card moves, and at 0, 60, 250, 500 and 1000 ms after the page is drawn (a
+  game font's metrics or a frame's art arriving late). The layout is not chosen in advance from the window's shape: a
+  short wide screen whose answers fit keeps the title at the head of the work column (UI GDD 7d.4). The limit: at
+  740x360, a framed card whose buttons stack does not fit even at level 2 (38 points over).
+- Seat screens (Cryst-9 at 1920x1080 and 1688x780, its wide display face with UpperHeadings): TAKE YOUR SEAT wrapped to
+  two lines in a box only as wide as the text measured on one line, with half the card empty either side. The box kept
+  one line's height, so the heading ran over PLAYER 2 and the first line of the body. The heading of A, B (WHO'S
+  PLAYING?) and C (CHECK YOUR EMAIL) now takes the card's full inner width with its words centred. It wraps only
+  between words: a word wider than the line makes the size step down until it fits, never below the tier's floor and
+  never cut with "...". Its box grows to hold every line, checked again after a game's font loads late (as the wizard's
+  headings), so what comes after it moves down. The web SDK's seat heading was already full width on one line, scaled
+  to fit.
+- Tests: `WizardSpaceTests.Bug_0521` adds 4 and 6 answers and the framed card whose actions stack after the answers'
+  last layout (the rc9 case). It failed on 0.40.2 before this fix (844x390: "CONTROL: the fit stepped in, was 0", and
+  the last answer at 272 under the foot at 233). `SeatScreenTests.Seat_headings_take_the_full_width_and_push_the_body_down_when_they_wrap`
+  at 1688x780 and 1920x1080 with a wide face and the long headings: the heading is the card's inner width, holds its
+  lines, breaks only between words, is never ellipsed, and PLAYER 2, the heading and what follows do not overlap. It
+  failed before this fix (the heading 220 wide in a 623 card).
+
 ## 0.40.1 — 2026-12-30
 
 Lists that load themselves, a wishlist that never shows 0 when it could not be read, six fixes to the 0.40.0 screens, and a
